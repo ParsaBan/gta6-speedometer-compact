@@ -12,6 +12,8 @@ inline constexpr float kWidth = kSignWidth + kGap + 2 * kRadius;
 inline constexpr float kHeight = 2 * kRadius;
 inline constexpr float kCentreX = kWidth - kRadius;
 inline constexpr float kCentreY = kRadius;
+// How far right the sign goes when it takes the ring's place.
+inline constexpr float kSignAloneX = kWidth - kSignWidth;
 inline constexpr float kFullMph = 120;  // the ring is full
 
 // The text over it: font sizes (a point is one UI unit) and how far the middle of each line is
@@ -29,6 +31,7 @@ struct Look {
   bool over = false;  // faster than the limit: the ring's bar turns pink
   float ringOpacity = 1;  // lower while a minimap icon is underneath
   float signOpacity = 1;
+  bool ring = true;  // false: the sign alone, in the ring's place
 
   bool operator==(const Look&) const = default;
 };

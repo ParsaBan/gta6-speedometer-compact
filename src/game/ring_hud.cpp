@@ -72,7 +72,8 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
                    const Margins& margins, std::uint64_t nowMs) {
   std::uint32_t mode = 0;
   if (!readAt(minimap + minimap::kMode, mode)) return true;
-  if (mode == 2) mps.reset();  // the full map
+  const bool withSign = withLimitSign_ && shown_.speedLimit;
+  if (mode == 2 || (!shown_.speedometer && !withSign)) mps.reset();  // the full map, or all off
   Slot* s = slotFor(minimap, mps.has_value());
   if (!s) return !mps;
   if (s->failed) return false;
@@ -100,10 +101,10 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
   }
 
   const int mph = mphFromMps(*mps);
-  gauge::Look look{.mph = *mps * 2.2369363f};
+  gauge::Look look{.mph = *mps * 2.2369363f, .ring = shown_.speedometer};
   s->sign.update(nowMs, mph, postedMphFromMps(limitMps));
   look.over = s->sign.over();
-  if (withLimitSign_) {
+  if (withSign) {
     look.limitMph = s->sign.limitMph();
     look.signOut = s->sign.out();
   }
@@ -142,6 +143,8 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
   if (first) {
     s->lastMs = nowMs;
     show(*s, true);
+  } else if (s->textShown != shown_.speedometer) {
+    show(*s, true);  // switched on or off while driving
   }
   s->shown = true;
   if (!working(*s, nowMs)) {
@@ -255,7 +258,8 @@ void RingHud::fade(Slot& s, std::uintptr_t minimap, float right, float bottom, s
   const float x = frame[0] - right - gauge::kWidth, y = frame[1] - bottom - gauge::kHeight;
   s.ringFade.update(nowMs, coversCircle(icons, x + gauge::kCentreX, y + gauge::kCentreY, gauge::kRadius),
                     iconOpacity_);
-  s.signFade.update(nowMs, coversRect(icons, x, y, x + gauge::kSignWidth, y + gauge::kHeight),
+  const float signX = shown_.speedometer ? x : x + gauge::kSignAloneX;
+  s.signFade.update(nowMs, coversRect(icons, signX, y, signX + gauge::kSignWidth, y + gauge::kHeight),
                     iconOpacity_);
   const auto percent = static_cast<std::uint8_t>(std::lround(100 * s.ringFade.opacity()));
   if (percent == s.textOpacity) return;
@@ -283,8 +287,9 @@ void RingHud::centre(const Label& l, float right, float bottom) {
 }
 
 void RingHud::show(Slot& s, bool visible) {
-  for (std::uintptr_t w : {s.ring, s.number.widget, s.unit.widget})
-    fns_.setVisible(ptr(w), visible ? 1 : 0);
+  s.textShown = visible && shown_.speedometer;
+  fns_.setVisible(ptr(s.ring), visible ? 1 : 0);
+  for (std::uintptr_t w : {s.number.widget, s.unit.widget}) fns_.setVisible(ptr(w), s.textShown ? 1 : 0);
 }
 
 // Whether the ring really is on screen, or at least has not had a fair chance yet.
@@ -293,7 +298,8 @@ bool RingHud::working(Slot& s, std::uint64_t nowMs) {
   s.lastMs = nowMs;
   if (s.painted) return true;
   const auto ring = sizeOf(s.ring), number = sizeOf(s.number.widget), unit = sizeOf(s.unit.widget);
-  if (fns_.paintCount() != s.paintsBefore && ring[0] > 0 && number[0] > 0 && unit[0] > 0) {
+  const bool textReady = !shown_.speedometer || (number[0] > 0 && unit[0] > 0);
+  if (fns_.paintCount() != s.paintsBefore && ring[0] > 0 && textReady) {
     s.painted = true;
     char b[200];
     std::snprintf(b, sizeof b,

@@ -296,3 +296,50 @@ TEST_F(Ring, ANewFrameGetsNewWidgets) {
   EXPECT_EQ(other.count(), 4u);
   EXPECT_EQ(m.count(), 4u);
 }
+
+TEST_F(Ring, EachPartCanBeSwitchedOffWhileDriving) {
+  Minimap m;
+  const auto visible = [&](int i) { return get<std::uint8_t>(m.child(i), widget::kVisible) == 1; };
+  run(m, 60, 47, 45);
+  hud.setShown({true, false});
+  run(m, 5, 47, 45);
+  EXPECT_EQ(g.look.signOut, 0);
+  EXPECT_TRUE(g.look.ring);
+  EXPECT_TRUE(g.look.over);  // still pink
+  EXPECT_TRUE(visible(1) && visible(2) && visible(3));
+
+  hud.setShown({false, true});
+  run(m, 60, 47, 45);
+  EXPECT_EQ(g.look.signOut, 1);
+  EXPECT_FALSE(g.look.ring);
+  EXPECT_TRUE(visible(1));
+  EXPECT_FALSE(visible(2) || visible(3));
+  g.icons = {{530, 370, 21}};  // where the sign was
+  run(m, 60, 47, 45);
+  EXPECT_EQ(g.look.signOpacity, 1);
+  g.icons = {{637, 370, 21}};  // where it is now
+  run(m, 60, 47, 45);
+  EXPECT_FLOAT_EQ(g.look.signOpacity, 0.35f);
+
+  hud.setShown({false, false});
+  run(m, 5, 47, 45);
+  EXPECT_FALSE(visible(1) || visible(2) || visible(3));
+  hud.setShown({true, true});
+  run(m, 60, 47, 45);
+  EXPECT_TRUE(visible(1) && visible(2) && visible(3));
+  EXPECT_TRUE(g.look.ring);
+  EXPECT_EQ(g.look.signOut, 1);
+  EXPECT_EQ(m.count(), 4u);
+}
+
+TEST_F(Ring, StartsWithOnlyTheSignOrNothing) {
+  Minimap m, other;
+  hud.setShown({false, false});
+  run(m, 60, 47, 45);
+  EXPECT_TRUE(g.widgets.empty());
+  hud.setShown({false, true});
+  run(other, 300, 47, 45);  // hidden text is not taken for a failure
+  EXPECT_EQ(g.look.signOut, 1);
+  EXPECT_EQ(get<std::uint8_t>(other.child(1), widget::kVisible), 1);
+  EXPECT_EQ(get<std::uint8_t>(other.child(2), widget::kVisible), 0);
+}

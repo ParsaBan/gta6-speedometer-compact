@@ -14,6 +14,9 @@ void writeDefaultConfig(const std::filesystem::path& ini) {
   f << "; Speedometer position, in the game's own UI units (0 to 4000).\r\n"
        "; -1 is the normal place. Saving this file moves the speedometer while you play.\r\n"
        "[Speedometer]\r\n"
+       "; 1 = show, 0 = hide. The speed limit sign takes the speedometer's place when it is alone.\r\n"
+       "ShowSpeedometer=1\r\n"
+       "ShowSpeedLimit=1\r\n"
        "; Distance from the right edge of the minimap.\r\n"
        "MarginRight=-1\r\n"
        "; Distance from the bottom edge of the minimap.\r\n"
@@ -31,6 +34,13 @@ Margins loadConfig(const std::filesystem::path& ini) {
     return std::clamp(v, -1, 4000);
   };
   return {get(L"MarginRight"), get(L"MarginBottom")};
+}
+
+Shown loadShown(const std::filesystem::path& ini) {
+  auto on = [&](const wchar_t* key) {
+    return GetPrivateProfileIntW(L"Speedometer", key, 1, ini.c_str()) != 0;
+  };
+  return {on(L"ShowSpeedometer"), on(L"ShowSpeedLimit")};
 }
 
 float loadIconOpacity(const std::filesystem::path& ini) {

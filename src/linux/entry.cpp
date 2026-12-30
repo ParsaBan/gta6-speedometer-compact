@@ -11,9 +11,10 @@ namespace {
 
 // The settings, shown in the loader's own menu. It stores them and calls back on a change.
 std::atomic<std::int64_t> gRight{-1}, gBottom{-1}, gOpacity{35};
-std::atomic<bool> gFade{true};
+std::atomic<bool> gFade{true}, gSpeedometer{true}, gSpeedLimit{true};
 
 void apply() {
+  modSetShown({gSpeedometer, gSpeedLimit});
   modSetMargins({static_cast<int>(gRight.load()), static_cast<int>(gBottom.load())});
   modSetIconOpacity(gFade ? static_cast<float>(gOpacity.load()) / 100 : 1.0f);
 }
@@ -31,20 +32,29 @@ void addInt(const pengvin_config_api_t& c, pengvin_utf8_t key, pengvin_utf8_t la
   if (id) Value = c.get_int(c.ctx, id);
 }
 
+template <std::atomic<bool>& Value>
+void addBool(const pengvin_config_api_t& c, pengvin_utf8_t key, pengvin_utf8_t label, pengvin_utf8_t about) {
+  const auto id = c.register_bool(
+      c.ctx, key, label, about, Value.load(),
+      [](std::uintptr_t, pengvin_config_id_t, bool on) {
+        Value = on;
+        apply();
+      },
+      0);
+  if (id) Value = c.get_bool(c.ctx, id);
+}
+
 void addSettings(const pengvin_config_api_t& c) {
+  addBool<gSpeedometer>(c, PENGVIN_UTF8_LIT("show_speedometer"), PENGVIN_UTF8_LIT("Show speedometer"),
+                        PENGVIN_UTF8_LIT("The ring with your speed."));
+  addBool<gSpeedLimit>(c, PENGVIN_UTF8_LIT("show_speed_limit"), PENGVIN_UTF8_LIT("Show speed limit"),
+                       PENGVIN_UTF8_LIT("The sign that appears near the road's limit."));
   addInt<gRight>(c, PENGVIN_UTF8_LIT("margin_right"), PENGVIN_UTF8_LIT("Distance from the right"),
                  PENGVIN_UTF8_LIT("From the minimap's right edge. -1 is the normal place."), -1, 4000, 1);
   addInt<gBottom>(c, PENGVIN_UTF8_LIT("margin_bottom"), PENGVIN_UTF8_LIT("Distance from the bottom"),
                   PENGVIN_UTF8_LIT("From the minimap's bottom edge. -1 is the normal place."), -1, 4000, 1);
-  const auto fade = c.register_bool(
-      c.ctx, PENGVIN_UTF8_LIT("fade_over_icons"), PENGVIN_UTF8_LIT("Fade over map icons"),
-      PENGVIN_UTF8_LIT("Go see-through while a map icon is underneath."), true,
-      [](std::uintptr_t, pengvin_config_id_t, bool on) {
-        gFade = on;
-        apply();
-      },
-      0);
-  if (fade) gFade = c.get_bool(c.ctx, fade);
+  addBool<gFade>(c, PENGVIN_UTF8_LIT("fade_over_icons"), PENGVIN_UTF8_LIT("Fade over map icons"),
+                 PENGVIN_UTF8_LIT("Go see-through while a map icon is underneath."));
   addInt<gOpacity>(c, PENGVIN_UTF8_LIT("icon_opacity"), PENGVIN_UTF8_LIT("Opacity over map icons"),
                    PENGVIN_UTF8_LIT("In percent, while faded."), 0, 100, 5);
 }
@@ -58,7 +68,7 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(
       host->size < offsetof(pengvin_host_api_t, gpu_ext) || callbacks->size < sizeof *callbacks)
     return false;
   hostOpen(host);
-  logLine("Speedometer 0.4.0 loaded: ring with speed limit sign");
+  logLine("Speedometer 0.5.0 loaded: ring with speed limit sign");
   if (!imageMatches({reinterpret_cast<const std::byte*>(host->title_base), 0x400}, host->title_base)) {
     logLine("unknown game version: mod idle");
     hostClose();

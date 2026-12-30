@@ -51,3 +51,17 @@ TEST(Config, IconOpacityDefaultsAndClamps) {
   std::ofstream(ini) << "[Speedometer]\nFadeOverIcons=1\nIconOpacity=20\n";
   EXPECT_FLOAT_EQ(loadIconOpacity(ini), 0.2f);
 }
+
+TEST(Config, EachPartCanBeSwitchedOff) {
+  TempDir t;
+  const auto ini = t.dir / "Speedometer.ini";
+  EXPECT_EQ(loadShown(ini), (Shown{true, true}));
+  writeDefaultConfig(ini);
+  EXPECT_EQ(loadShown(ini), (Shown{true, true}));
+  std::ofstream(ini) << "[Speedometer]\nMarginRight=40\n";  // from an older version
+  EXPECT_EQ(loadShown(ini), (Shown{true, true}));
+  std::ofstream(ini) << "[Speedometer]\nShowSpeedometer=0\n";
+  EXPECT_EQ(loadShown(ini), (Shown{false, true}));
+  std::ofstream(ini) << "[Speedometer]\nShowSpeedLimit=0\n";
+  EXPECT_EQ(loadShown(ini), (Shown{true, false}));
+}

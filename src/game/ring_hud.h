@@ -51,6 +51,9 @@ class RingHud {
   // How solid the ring and the sign are over a minimap icon, 0..1. 1 = no fading.
   void setIconOpacity(float opacity) { iconOpacity_ = opacity; }
 
+  // Which of the two to show. The sign takes the ring's place when it is alone.
+  void setShown(const Shown& shown) { shown_ = shown; }
+
  private:
   struct Label {
     std::uintptr_t widget = 0;
@@ -67,6 +70,7 @@ class RingHud {
     std::uint8_t textOpacity = 100;
     gauge::Look look;
     bool shown = false;
+    bool textShown = false;
     std::uint8_t onScreen = 0;  // the ring's own "shown" flag, a tick ago
     bool failed = false;
     bool painted = false;
@@ -93,5 +97,6 @@ class RingHud {
   bool withLimitSign_;
   LogFn log_;
   float iconOpacity_ = 0.35f;
+  Shown shown_;
   std::array<Slot, 4> slots_{};
 };

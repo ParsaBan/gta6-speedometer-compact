@@ -38,7 +38,7 @@ std::string gLog;
 std::map<std::uintptr_t, std::uintptr_t> gDetours;
 constexpr pengvin_config_id_t kOpacityId = 3;
 int gOriginalTicks = 0, gRefuseHook = -1;
-pengvin_config_bool_fn gSetFade = nullptr;
+std::map<std::string, pengvin_config_bool_fn> gSetBool;
 std::map<std::string, pengvin_config_int_fn> gSetInt;
 
 // The loader's fault guard.
@@ -80,9 +80,9 @@ pengvin_host_api_t makeHost(std::uintptr_t base) {
     return name == "icon_opacity" ? kOpacityId : pengvin_config_id_t{1};
   };
   h.config.get_int = [](std::uintptr_t, pengvin_config_id_t id) -> std::int64_t { return id == kOpacityId ? 35 : -1; };
-  h.config.register_bool = [](std::uintptr_t, pengvin_utf8_t, pengvin_utf8_t, pengvin_utf8_t, bool,
+  h.config.register_bool = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, bool,
                               pengvin_config_bool_fn f, std::uintptr_t) -> pengvin_config_id_t {
-    gSetFade = f;
+    gSetBool[std::string(reinterpret_cast<const char*>(key.data), key.len)] = f;
     return 9;
   };
   h.config.get_bool = [](std::uintptr_t, pengvin_config_id_t) { return true; };
@@ -302,7 +302,7 @@ int main(int argc, char** argv) {
   };
   run(1200);
   const int faded = at<std::uint8_t>(kids[2], widget::kOpacity);
-  gSetFade(0, 9, false);
+  gSetBool.at("fade_over_icons")(0, 9, false);
   run(1200);
   const int solid = at<std::uint8_t>(kids[2], widget::kOpacity);
   std::printf("opacity over an icon %d%%, with fading off %d%%\n", faded, solid);
@@ -311,6 +311,24 @@ int main(int argc, char** argv) {
   tick(cm);
   CHECK(at<float>(kids[1], widget::kMargins + 8) == 200);
   std::puts("ok: fading and live settings");
+
+  // Each part can be switched off, and back on, while driving.
+  const auto visible = [&](int i) { return at<std::uint8_t>(kids[i], widget::kVisible) == 1; };
+  const auto fills = [&] { paint(); return at<std::uint64_t>(gPath, 0x20); };
+  CHECK(visible(1) && visible(2) && visible(3) && fills() == 2);  // plate and disc
+  gSetBool.at("show_speed_limit")(0, 9, false);
+  tick(cm);
+  CHECK(visible(1) && visible(2) && fills() == 1);
+  gSetBool.at("show_speedometer")(0, 9, false);
+  tick(cm);
+  CHECK(!visible(1) && !visible(2) && !visible(3));
+  gSetBool.at("show_speed_limit")(0, 9, true);
+  run(600);
+  CHECK(visible(1) && !visible(2) && !visible(3) && fills() == 1);
+  gSetBool.at("show_speedometer")(0, 9, true);
+  tick(cm);
+  CHECK(visible(1) && visible(2) && visible(3) && fills() == 2);
+  std::puts("ok: speedometer and speed limit on and off");
 
   // Bad memory anywhere is survived.
   standIn(rva::kVehicleRoute, p(&badRoute));

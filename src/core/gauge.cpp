@@ -19,9 +19,9 @@ std::uint32_t faded(std::uint32_t argb, float by) {
   return static_cast<std::uint32_t>(a) << 24 | (argb & 0xFFFFFF);
 }
 
-void sign(ShapePainter& p, int mph, float opacity) {
+void sign(ShapePainter& p, int mph, float opacity, float left) {
   const std::uint32_t plate = faded(kPlate, opacity), ink = faded(kInk, opacity);
-  constexpr float cx = kSignWidth / 2;
+  const float cx = left + kSignWidth / 2;
   const float top = kCentreY - kSignH / 2;
   p.layer(plate, ink, kSignOutline);
   p.roundedRect(cx - kSignW / 2, top, kSignW, kSignH, 9);
@@ -38,7 +38,15 @@ void sign(ShapePainter& p, int mph, float opacity) {
 Drawing draw(const Look& look) {
   ShapePainter p;
   const float out = std::clamp(look.signOut, 0.0f, 1.0f);
-  if (out > 0 && look.limitMph > 0) sign(p, look.limitMph, out * look.signOpacity);
+  const bool withSign = out > 0 && look.limitMph > 0;
+  if (withSign) sign(p, look.limitMph, out * look.signOpacity, look.ring ? 0 : kSignAloneX);
+  if (!look.ring) {
+    if (!withSign) {  // something invisible: an empty drawing would leave the last one on screen
+      p.layer(faded(kDisc, 0));
+      p.circle(kCentreX, kCentreY, kRadius);
+    }
+    return p.finish();
+  }
   p.layer(faded(kDisc, look.ringOpacity));
   p.circle(kCentreX, kCentreY, kRadius);
   p.layer(0, faded(kTrack, look.ringOpacity), kRingWidth);
@@ -52,10 +60,11 @@ Drawing draw(const Look& look) {
 }
 
 bool looksDifferent(const Look& a, const Look& b) {
-  if (a.signOut != b.signOut || a.ringOpacity != b.ringOpacity) return true;
+  if (a.signOut != b.signOut || a.ring != b.ring) return true;
   if (b.signOut > 0 && a.signOpacity != b.signOpacity) return true;
   if (b.signOut > 0 && a.limitMph != b.limitMph) return true;
-  if (a.over != b.over) return true;
+  if (!b.ring) return false;
+  if (a.over != b.over || a.ringOpacity != b.ringOpacity) return true;
   const float x = std::min(a.mph, kFullMph), y = std::min(b.mph, kFullMph);
   return std::abs(x - y) >= 0.25f || (y == 0) != (x == 0);
 }

@@ -15,6 +15,13 @@ struct Placement {
 inline constexpr std::uint32_t kAlignLeft = 0;
 inline constexpr std::uint32_t kAlignRight = 2;
 
+// Which parts are switched on.
+struct Shown {
+  bool speedometer = true;
+  bool speedLimit = true;
+  bool operator==(const Shown&) const = default;
+};
+
 // User tuning. Negative = keep the game's own distance.
 struct Margins {
   int right = -1;

@@ -13,4 +13,5 @@ void modStop();
 
 // Safe from any thread, any time.
 void modSetMargins(const Margins& margins);
+void modSetShown(const Shown& shown);
 void modSetIconOpacity(float opacity);  // 0..1 over a minimap icon

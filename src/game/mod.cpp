@@ -32,6 +32,8 @@ MinimapFn gOrigAltimeter = nullptr;
 std::atomic<int> gMarginRight{-1};
 std::atomic<int> gMarginBottom{-1};
 std::atomic<float> gIconOpacity{0.35f};
+std::atomic<bool> gShowSpeedometer{true};
+std::atomic<bool> gShowSpeedLimit{true};
 std::optional<MinimapDriver> gDriver;  // the plain text, where the ring cannot be used
 std::optional<RingHud> gRing;
 RoadFns gRoad{};
@@ -52,11 +54,15 @@ GAME_ABI void onMinimapTick(void* cm) {
                         gMarginBottom.load(std::memory_order_relaxed)};
   const std::uint64_t now = nowMs();
   std::optional<float> mps = readPlayerVehicleSpeed(gBase);
+  const Shown shown{gShowSpeedometer.load(std::memory_order_relaxed),
+                    gShowSpeedLimit.load(std::memory_order_relaxed)};
   if (gRing) {
+    gRing->setShown(shown);
     gRing->setIconOpacity(gIconOpacity.load(std::memory_order_relaxed));
     const float limit = mps ? readRoadLimitMps(gBase, gRoad) : 0;
     if (gRing->tick(addr, mps, limit, margins, now)) mps.reset();
   }
+  if (!shown.speedometer) mps.reset();  // the plain text is a speedometer too
   gDriver->beginTick(addr, mps, margins, now);
   gOrigTick(cm);
   gDriver->endTick(addr);
@@ -76,6 +82,11 @@ F gameFn(const rva::Fn& f) {
 void modSetMargins(const Margins& m) {
   gMarginRight.store(m.right, std::memory_order_relaxed);
   gMarginBottom.store(m.bottom, std::memory_order_relaxed);
+}
+
+void modSetShown(const Shown& s) {
+  gShowSpeedometer.store(s.speedometer, std::memory_order_relaxed);
+  gShowSpeedLimit.store(s.speedLimit, std::memory_order_relaxed);
 }
 
 void modSetIconOpacity(float opacity) { gIconOpacity.store(opacity, std::memory_order_relaxed); }

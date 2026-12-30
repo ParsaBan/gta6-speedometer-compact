@@ -141,3 +141,22 @@ TEST(Gauge, Preview) {
       << std::lround(l.mph) << "</text><text x='96' y='" << gauge::kCentreY + gauge::kUnitDrop
       << "' font-size='" << gauge::kUnitPoints << "' opacity='.82'>mph</text></svg>";
 }
+
+TEST(Gauge, TheSignAloneTakesTheRingsPlace) {
+  const gauge::Look alone{.mph = 44, .limitMph = 45, .signOut = 1, .ring = false};
+  const auto d = gauge::draw(alone);
+  EXPECT_EQ(d.fills.size(), 1u);  // the plate, no disc
+  expectInside(d);
+  const auto paths = readDrawing(d);
+  float right = 0;
+  for (const auto& c : paths[0].commands) right = std::max(right, c.v[c.op == 'Q' ? 2 : 0]);
+  EXPECT_NEAR(right + d.strokes[0].width / 40, gauge::kWidth, 0.1);
+  // With no sign either there is still a drawing to replace the last one, but nothing to see.
+  const auto none = gauge::draw({.mph = 20, .ring = false});
+  ASSERT_FALSE(none.bytes.empty());
+  for (auto argb : none.fills) EXPECT_EQ(argb >> 24, 0u);
+  EXPECT_TRUE(none.strokes.empty());
+  // The speed no longer matters, switching does.
+  EXPECT_FALSE(gauge::looksDifferent({.mph = 20, .ring = false}, {.mph = 80, .over = true, .ring = false}));
+  EXPECT_TRUE(gauge::looksDifferent({.mph = 20}, {.mph = 20, .ring = false}));
+}

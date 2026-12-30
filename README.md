@@ -11,7 +11,8 @@ What I changed:
 - The ring is about a third smaller, the same height as the limit sign.
 - The sign sits to the left of the ring and fades in. It used to slide out from behind it.
 - The ring and sign go see-through when a map icon is under them. It guesses wrong now and then.
-- `FadeOverIcons` and `IconOpacity` settings.
+- You can turn off the speedometer or the speed limit sign and keep just the other.
+- Settings for the see-through effect.
 - A Linux version.
 
 ## Install
@@ -30,10 +31,15 @@ nobody has tried it in the game yet, so let me know how it goes.
 On Windows they're in `mods\Speedometer\Speedometer.ini`, created on first run, and you can edit it
 while playing. On Linux they're in the pause menu under Mods.
 
+    ShowSpeedometer=1   0 to hide the ring
+    ShowSpeedLimit=1    0 to hide the sign
     MarginRight=-1      distance from the minimap's edge, -1 for the default
     MarginBottom=-1
     FadeOverIcons=1     0 to keep it solid
     IconOpacity=35      percent, how solid it stays over an icon
+
+With the ring off, the sign moves into its place. If you're updating, your old ini won't have the two
+`Show` lines, so add them yourself.
 
 The sign shows up within 5 mph of the limit, and the ring turns pink above it. If nothing shows up in
 a car, check the log: `mods\Speedometer\Speedometer.log`, or `mods/.pengvin/logs/speedometer.log`.
