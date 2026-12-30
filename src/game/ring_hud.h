@@ -10,23 +10,24 @@
 #include "core/gauge.h"
 #include "core/layout.h"
 #include "core/limit_sign.h"
+#include "game/abi.h"
 
 // The game's own functions the ring needs. Plain pointers so tests can stand in for them.
 struct RingFns {
-  void* (*newShape)();
-  void* (*newText)();
-  std::uint8_t (*insertChild)(void* panel, void* child, std::uint32_t index);
-  void (*markDirty)(void* widget, std::uint32_t flags);
-  void (*setVisible)(void* widget, std::uint8_t visible);
-  void (*setText)(void* widget, const char* text);
-  void (*invalidateLayout)(void* widget);
-  void* (*heapEnter)(void* saved, std::uint32_t heap);  // writes the previous heap to `saved`
-  void (*heapLeave)(std::uintptr_t saved);
-  void* (*heapAlloc)(std::uint64_t align, std::uint64_t size);
+  void* (GAME_ABI *newShape)();
+  void* (GAME_ABI *newText)();
+  std::uint8_t (GAME_ABI *insertChild)(void* panel, void* child, std::uint32_t index);
+  void (GAME_ABI *markDirty)(void* widget, std::uint32_t flags);
+  void (GAME_ABI *setVisible)(void* widget, std::uint8_t visible);
+  void (GAME_ABI *setText)(void* widget, const char* text);
+  void (GAME_ABI *invalidateLayout)(void* widget);
+  void* (GAME_ABI *heapEnter)(void* saved, std::uint32_t heap);  // writes the previous heap to `saved`
+  void (GAME_ABI *heapLeave)(std::uintptr_t saved);
+  void* (GAME_ABI *heapAlloc)(std::uint64_t align, std::uint64_t size);
   bool (*adopt)(std::uintptr_t shape);  // makes a shape widget paint the gauge
   void (*setLook)(const gauge::Look& look);
   std::uint32_t (*paintCount)();
-  void (*setOpacity)(void* widget, std::uint8_t percent);
+  void (GAME_ABI *setOpacity)(void* widget, std::uint8_t percent);
   // The icons on this minimap now, in units from its frame's top left. Kept until the next call.
   std::span<const Icon> (*icons)(std::uintptr_t minimap, std::array<float, 2> frame,
                                  std::uint64_t nowMs);

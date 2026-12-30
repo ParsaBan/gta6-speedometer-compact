@@ -1,9 +1,11 @@
 #pragma once
 #include <cstdint>
 
+#include "game/abi.h"
+
 struct RoadFns {
-  std::uintptr_t (*vehicleRoute)(std::uint32_t entityId);   // 0 if the vehicle has none
-  std::uintptr_t (*routeRoadNode)(std::uintptr_t route);    // 0 if not on a road
+  std::uintptr_t (GAME_ABI *vehicleRoute)(std::uint32_t entityId);   // 0 if the vehicle has none
+  std::uintptr_t (GAME_ABI *routeRoadNode)(std::uintptr_t route);    // 0 if not on a road
 };
 
 // Speed limit, in m/s, of the road the player's vehicle is on: the road whose name the HUD

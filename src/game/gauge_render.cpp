@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstring>
 #include <mutex>
 
@@ -61,7 +62,7 @@ static_assert(sizeof(GameFill) == 0x10 && sizeof(GameStroke) == 0x28 && sizeof(G
 static_assert(offsetof(GamePath, fills) == 0x18 && offsetof(GamePath, strokes) == 0x30 &&
               offsetof(GamePath, commands) == 0x48 && offsetof(GamePath, commandStorage) == 0x68);
 
-void renderGauge(void* widget, void* node) {
+GAME_ABI void renderGauge(void* widget, void* node) {
   gFns.widgetRender(widget, node);
   const auto* w = static_cast<const std::uint8_t*>(widget);
   std::uint32_t dirty = 0;
@@ -107,7 +108,7 @@ void* makeGamePath(const Drawing& d) {
   if (d.bytes.empty() || !readAt(gFns.shapeAllocator, allocator) || !readAt(allocator, vtable) ||
       !readAt(vtable + 0x50, alloc))
     return nullptr;
-  auto* p = static_cast<GamePath*>(reinterpret_cast<void* (*)(std::uintptr_t, std::uint64_t, void*)>(
+  auto* p = static_cast<GamePath*>(reinterpret_cast<void* (GAME_ABI *)(std::uintptr_t, std::uint64_t, void*)>(
       alloc)(allocator, sizeof(GamePath), nullptr));
   if (!p) return nullptr;
   *p = GamePath{};

@@ -1,7 +1,7 @@
 # What this version changes, and how to move it to another build
 
-This is [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedometer) 0.3.2 (commit
-609a8fa, MIT) with a smaller look and fading over the minimap's icons. Version string: `0.3.2-lmb1`.
+Based on [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedometer) 0.3.2 (commit
+609a8fa, MIT).
 
 ## What changed
 
@@ -13,36 +13,43 @@ This is [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedom
 | Reading where the minimap's icons are | `src/game/map_icons.*`, `map_camera` and `map_icon` in `src/game/addresses.h` |
 | `FadeOverIcons` (1/0) and `IconOpacity` (percent) settings, re-read while playing | `src/plugin/config.*`, `src/game/mod.cpp` |
 | MinHook and GoogleTest pinned to the exact commits that were read through | `cmake/deps.cmake` |
+| Linux version | `src/linux/`, `linux/`, `src/game/abi.h`, `tools/build-linux.sh` |
 | Build script finds any Visual Studio 2022; check for other game builds | `tools/build.ps1`, `tools/port-check.py` |
 
 The sign still follows upstream's rule: shown within 5 mph of the limit or over it.
 
-## Another runner, same game version
+## Windows and Linux
 
-Nothing in the mod depends on LMB. Copy `SpeedometerLimit.asi` to the new runner's `mods` folder
-(the README lists them). Two things can stop it:
+`src/core` and `src/game` are shared. The game is the same Windows code on both, so on Linux every
+function pointer to or from it is marked `GAME_ABI`.
 
-- **The runner does not load `.asi` files itself.** Then it needs a loader. LMB has its own, so
-  VISE is not needed there.
-- **The runner replaces a function the mod uses.** The mod then writes
-  `unexpected code at rva ...` to `mods\Speedometer\Speedometer.log` and does nothing. Upstream's
-  `src/game/vodka_owned.h` and `codeMatches` in `image.cpp` handle the known cases.
+| | Windows | Linux |
+| --- | --- | --- |
+| Loaded as | `.asi` | `.so` with a `mod.toml`, PengVIn's native mod interface, version 1.1 |
+| Hooks | MinHook | the loader's `install_detour` |
+| Bad memory | `__try` | the loader's `run_guarded` |
+| Settings | `Speedometer.ini` | the loader's Mods menu |
+| Log | `Speedometer.log` | the loader's log for the mod |
+
+If the mod writes `unexpected code at rva ...` to the log and does nothing, the loader has replaced a
+function it uses. `src/game/vodka_owned.h` and `codeMatches` in `image.cpp` handle the known cases.
 
 ## Another game version
 
-1. `python tools/port-check.py <path to game_scarlett_master.exe>`. It lists the functions that
+1. `python tools/port-check.py <game exe>`. It lists the functions that
    moved and, where it can, their new addresses.
 2. Put the new addresses in `src/game/addresses.h`. A function whose code changed has to be found
    and read again; do not just paste its new bytes.
 3. Find the data addresses again (below).
-4. `powershell -File tools\build.ps1 -Config Release` builds and runs all tests. Add the new
+4. `powershell -File tools\build.ps1 -Config Release` and `tools/build-linux.sh <game exe>` build
+   and run all tests. Add the new
    executable's path to `tests/addresses_test.cpp` so the test checks it too.
 5. Look at it in game: ring in a car, sign near the limit, fading over an icon.
 
 If only the icon part is wrong, the speedometer still works and just stays solid. Set
 `FadeOverIcons=0` until it is fixed.
 
-## The icon data (1.0.2.1), and how each was found
+## The icon data, and how each was found
 
 The icons are not widgets: the game draws them into the map's picture. So the mod takes the icons'
 world positions and projects them with the map's own camera.

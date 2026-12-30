@@ -1,6 +1,6 @@
 """Does this mod still fit a game executable?  Needs only Python 3.
 
-    python tools/port-check.py "<path to game_scarlett_master.exe>"
+    python tools/port-check.py "<game exe>"
 
 Reads the functions from src/game/addresses.h and checks each one's first 16 bytes in the
 executable. For one that does not match it looks for the same bytes elsewhere: a single hit is
@@ -15,7 +15,7 @@ header = (pathlib.Path(__file__).parent.parent / 'src/game/addresses.h').read_te
 pe = struct.unpack_from('<I', exe, 0x3C)[0]
 count, opt = struct.unpack_from('<H', exe, pe + 6)[0], struct.unpack_from('<H', exe, pe + 20)[0]
 sections = [struct.unpack_from('<III', exe, pe + 24 + opt + 40 * i + 12) for i in range(count)]
-print('build stamp 0x%08x (1.0.2.1 is 0x6af783d4)' % struct.unpack_from('<I', exe, pe + 8)[0])
+print('build stamp 0x%08x (the supported one is 0x6af783d4)' % struct.unpack_from('<I', exe, pe + 8)[0])
 
 def to_offset(rva):
     return next((rva - va + raw for va, size, raw in sections if va <= rva < va + size), None)

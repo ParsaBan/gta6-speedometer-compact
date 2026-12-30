@@ -6,14 +6,15 @@
 #include <string>
 
 #include "core/layout.h"
+#include "game/abi.h"
 
 // The game's own functions the driver calls. Plain pointers so tests can stand in for them.
 struct GameFns {
-  void (*setText)(void* widget, const char* text);
-  void (*setVisible)(void* widget, std::uint8_t visible);
-  void (*setHorizonHidden)(void* viewport, std::uint8_t hidden);
-  void (*setShowAltimeter)(void* flag, std::uint8_t show, std::uint32_t unused);
-  void (*invalidateLayout)(void* widget);
+  void (GAME_ABI *setText)(void* widget, const char* text);
+  void (GAME_ABI *setVisible)(void* widget, std::uint8_t visible);
+  void (GAME_ABI *setHorizonHidden)(void* viewport, std::uint8_t hidden);
+  void (GAME_ABI *setShowAltimeter)(void* flag, std::uint8_t show, std::uint32_t unused);
+  void (GAME_ABI *invalidateLayout)(void* widget);
 };
 
 // Shows the speed in the minimap's altimeter text, which the game only uses in aircraft, and

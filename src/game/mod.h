@@ -8,6 +8,9 @@ enum class Style { ring, ringWithLimitSign };
 // the expected code. The hooks stay until the game exits.
 bool modStart(const ImageInfo& image, Style style, const Margins& margins);
 
+// Takes the hooks out again, for a loader that asks its mods to stop.
+void modStop();
+
 // Safe from any thread, any time.
 void modSetMargins(const Margins& margins);
 void modSetIconOpacity(float opacity);  // 0..1 over a minimap icon

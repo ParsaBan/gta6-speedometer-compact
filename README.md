@@ -13,32 +13,39 @@ What I changed:
 
 ## Install
 
-Windows builds: close the game, download `SpeedometerLimit.zip` from [releases](../../releases/latest)
-and put the `.asi` in your `mods` folder. Delete it to uninstall. You don't need VISE if your build
+Close the game and download the Windows or Linux zip from [releases](../../releases/latest).
+
+**Windows builds:** put `SpeedometerLimit.asi` in your `mods` folder. You don't need VISE if your build
 loads `.asi` mods itself.
 
-Linux builds: not yet.
-
-If nothing shows up in a car, check `mods\Speedometer\Speedometer.log`.
+**Linux builds:** put the `speedometer` folder in your `mods` folder and switch it on in the launcher's
+Mods tab. This is for PengVIn's native mods and needs glibc 2.38 or newer. It passes its tests but
+nobody has tried it in the game yet, so let me know how it goes.
 
 ## Settings
 
-`mods\Speedometer\Speedometer.ini` is created on first run. You can edit it while playing.
+On Windows they're in `mods\Speedometer\Speedometer.ini`, created on first run, and you can edit it
+while playing. On Linux they're in the pause menu under Mods.
 
     MarginRight=-1      distance from the minimap's edge, -1 for the default
     MarginBottom=-1
     FadeOverIcons=1     0 to keep it solid
     IconOpacity=35      percent, how solid it stays over an icon
 
-The sign shows up within 5 mph of the limit, and the ring turns pink above it.
+The sign shows up within 5 mph of the limit, and the ring turns pink above it. If nothing shows up in
+a car, check the log: `mods\Speedometer\Speedometer.log`, or `mods/.pengvin/logs/speedometer.log`.
 
 ## Building
 
-Needs Visual Studio 2022 with C++ and CMake 3.28+, and Git. The build downloads
+Windows needs Visual Studio 2022 with C++ and CMake 3.28+, and Git. The build downloads
 [MinHook](https://github.com/TsudaKageyu/minhook) 1.3.4, which is compiled into the mod, and
 [GoogleTest](https://github.com/google/googletest) 1.15.2 for the tests.
 
     powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Config Release
+
+Linux only needs g++ 13+. PengVIn's mod header is included.
+
+    sh tools/build-linux.sh
 
 ## Credits
 

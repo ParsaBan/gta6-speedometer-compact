@@ -2,17 +2,18 @@
 #include <cstdint>
 
 #include "core/gauge.h"
+#include "game/abi.h"
 
 // Paints the gauge inside a game shape widget. The widget gets its own copy of the shape
 // vtable with the render entry replaced, so no other widget is affected.
 
 struct RenderFns {
-  void (*widgetRender)(void* widget, void* node);
-  std::uint8_t (*nodeValid)(void* node);
-  void (*reserveBytes)(void* vec, std::uint64_t capacity);
-  void (*growFills)(void* vec, void* same, std::uint64_t count);
-  void (*growStrokes)(void* vec, void* same, std::uint64_t count);
-  void (*setNodePath)(void* node, void* path);
+  void (GAME_ABI *widgetRender)(void* widget, void* node);
+  std::uint8_t (GAME_ABI *nodeValid)(void* node);
+  void (GAME_ABI *reserveBytes)(void* vec, std::uint64_t capacity);
+  void (GAME_ABI *growFills)(void* vec, void* same, std::uint64_t count);
+  void (GAME_ABI *growStrokes)(void* vec, void* same, std::uint64_t count);
+  void (GAME_ABI *setNodePath)(void* node, void* path);
   std::uintptr_t shapeAllocator = 0;  // address of the allocator pointer
   std::uintptr_t pathVtable = 0;
 };

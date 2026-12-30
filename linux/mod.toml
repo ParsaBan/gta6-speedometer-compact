@@ -1,0 +1,6 @@
+name = "Speedometer"
+version = "0.4.0"
+author = "UriFuentes, ParsaBan"
+description = "Small mph ring and speed limit sign on the minimap."
+library = "libspeedometer.so"
+abi = "1.1"

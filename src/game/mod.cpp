@@ -1,13 +1,17 @@
 #include "game/mod.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <optional>
 
+#include "game/abi.h"
 #include "game/addresses.h"
 #include "game/gauge_render.h"
 #include "game/hookset.h"
@@ -20,7 +24,7 @@
 
 namespace {
 
-using MinimapFn = void (*)(void*);
+using MinimapFn = void (GAME_ABI *)(void*);
 
 std::uintptr_t gBase = 0;
 MinimapFn gOrigTick = nullptr;
@@ -33,11 +37,20 @@ std::optional<RingHud> gRing;
 RoadFns gRoad{};
 HookSet gHooks;
 
-void onMinimapTick(void* cm) {
+std::uint64_t nowMs() {
+#ifdef _WIN32
+  return GetTickCount64();
+#else
+  using namespace std::chrono;
+  return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+#endif
+}
+
+GAME_ABI void onMinimapTick(void* cm) {
   const auto addr = reinterpret_cast<std::uintptr_t>(cm);
   const Margins margins{gMarginRight.load(std::memory_order_relaxed),
                         gMarginBottom.load(std::memory_order_relaxed)};
-  const std::uint64_t now = GetTickCount64();
+  const std::uint64_t now = nowMs();
   std::optional<float> mps = readPlayerVehicleSpeed(gBase);
   if (gRing) {
     gRing->setIconOpacity(gIconOpacity.load(std::memory_order_relaxed));
@@ -49,7 +62,7 @@ void onMinimapTick(void* cm) {
   gDriver->endTick(addr);
 }
 
-void onUpdateAltimeter(void* cm) {
+GAME_ABI void onUpdateAltimeter(void* cm) {
   if (!gDriver->updateAltimeter(reinterpret_cast<std::uintptr_t>(cm))) gOrigAltimeter(cm);
 }
 
@@ -67,6 +80,8 @@ void modSetMargins(const Margins& m) {
 
 void modSetIconOpacity(float opacity) { gIconOpacity.store(opacity, std::memory_order_relaxed); }
 
+void modStop() { gHooks.removeAll(); }
+
 bool modStart(const ImageInfo& image, Style style, const Margins& margins) {
   gBase = image.base;
   modSetMargins(margins);
@@ -81,34 +96,34 @@ bool modStart(const ImageInfo& image, Style style, const Margins& margins) {
     }
   }
   gDriver.emplace(
-      GameFns{gameFn<void (*)(void*, const char*)>(rva::kSetText),
-              gameFn<void (*)(void*, std::uint8_t)>(rva::kSetVisible),
-              gameFn<void (*)(void*, std::uint8_t)>(rva::kSetHorizonHidden),
-              gameFn<void (*)(void*, std::uint8_t, std::uint32_t)>(rva::kSetShowAltimeter),
-              gameFn<void (*)(void*)>(rva::kInvalidateLayout)},
+      GameFns{gameFn<void (GAME_ABI *)(void*, const char*)>(rva::kSetText),
+              gameFn<void (GAME_ABI *)(void*, std::uint8_t)>(rva::kSetVisible),
+              gameFn<void (GAME_ABI *)(void*, std::uint8_t)>(rva::kSetHorizonHidden),
+              gameFn<void (GAME_ABI *)(void*, std::uint8_t, std::uint32_t)>(rva::kSetShowAltimeter),
+              gameFn<void (GAME_ABI *)(void*)>(rva::kInvalidateLayout)},
       [](const std::string& s) { logLine(s); });
-  const RenderFns render{gameFn<void (*)(void*, void*)>(rva::kWidgetRender),
-                         gameFn<std::uint8_t (*)(void*)>(rva::kNodeValid),
-                         gameFn<void (*)(void*, std::uint64_t)>(rva::kReserveBytes),
-                         gameFn<void (*)(void*, void*, std::uint64_t)>(rva::kGrowFills),
-                         gameFn<void (*)(void*, void*, std::uint64_t)>(rva::kGrowStrokes),
-                         gameFn<void (*)(void*, void*)>(rva::kSetNodePath),
+  const RenderFns render{gameFn<void (GAME_ABI *)(void*, void*)>(rva::kWidgetRender),
+                         gameFn<std::uint8_t (GAME_ABI *)(void*)>(rva::kNodeValid),
+                         gameFn<void (GAME_ABI *)(void*, std::uint64_t)>(rva::kReserveBytes),
+                         gameFn<void (GAME_ABI *)(void*, void*, std::uint64_t)>(rva::kGrowFills),
+                         gameFn<void (GAME_ABI *)(void*, void*, std::uint64_t)>(rva::kGrowStrokes),
+                         gameFn<void (GAME_ABI *)(void*, void*)>(rva::kSetNodePath),
                          gBase + rva::kShapeAllocator,
                          gBase + rva::kPathVtable};
   if (gaugeRenderInit(render, gBase + rva::kShapeVtable, gBase + rva::kShapeRender.rva)) {
-    gRoad = {gameFn<std::uintptr_t (*)(std::uint32_t)>(rva::kVehicleRoute),
-             gameFn<std::uintptr_t (*)(std::uintptr_t)>(rva::kRouteRoadNode)};
-    gRing.emplace(RingFns{gameFn<void* (*)()>(rva::kNewShape), gameFn<void* (*)()>(rva::kNewText),
-                          gameFn<std::uint8_t (*)(void*, void*, std::uint32_t)>(rva::kInsertChild),
-                          gameFn<void (*)(void*, std::uint32_t)>(rva::kMarkDirty),
-                          gameFn<void (*)(void*, std::uint8_t)>(rva::kSetVisible),
-                          gameFn<void (*)(void*, const char*)>(rva::kSetText),
-                          gameFn<void (*)(void*)>(rva::kInvalidateLayout),
-                          gameFn<void* (*)(void*, std::uint32_t)>(rva::kHeapEnter),
-                          gameFn<void (*)(std::uintptr_t)>(rva::kHeapLeave),
-                          gameFn<void* (*)(std::uint64_t, std::uint64_t)>(rva::kHeapAlloc),
+    gRoad = {gameFn<std::uintptr_t (GAME_ABI *)(std::uint32_t)>(rva::kVehicleRoute),
+             gameFn<std::uintptr_t (GAME_ABI *)(std::uintptr_t)>(rva::kRouteRoadNode)};
+    gRing.emplace(RingFns{gameFn<void* (GAME_ABI *)()>(rva::kNewShape), gameFn<void* (GAME_ABI *)()>(rva::kNewText),
+                          gameFn<std::uint8_t (GAME_ABI *)(void*, void*, std::uint32_t)>(rva::kInsertChild),
+                          gameFn<void (GAME_ABI *)(void*, std::uint32_t)>(rva::kMarkDirty),
+                          gameFn<void (GAME_ABI *)(void*, std::uint8_t)>(rva::kSetVisible),
+                          gameFn<void (GAME_ABI *)(void*, const char*)>(rva::kSetText),
+                          gameFn<void (GAME_ABI *)(void*)>(rva::kInvalidateLayout),
+                          gameFn<void* (GAME_ABI *)(void*, std::uint32_t)>(rva::kHeapEnter),
+                          gameFn<void (GAME_ABI *)(std::uintptr_t)>(rva::kHeapLeave),
+                          gameFn<void* (GAME_ABI *)(std::uint64_t, std::uint64_t)>(rva::kHeapAlloc),
                           &gaugeRenderAdopt, &gaugeRenderSet, &gaugeRenderCount,
-                          gameFn<void (*)(void*, std::uint8_t)>(rva::kSetOpacity),
+                          gameFn<void (GAME_ABI *)(void*, std::uint8_t)>(rva::kSetOpacity),
                           [](std::uintptr_t cm, std::array<float, 2> frame, std::uint64_t now) {
                             return readMapIcons(gBase, cm, frame, now);
                           }},
