@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstring>
 #include <deque>
 #include <map>
@@ -79,9 +80,9 @@ struct Minimap {
 class Ring : public ::testing::Test {
  protected:
   void SetUp() override { g = {}; }
-  bool frame(Minimap& m, std::optional<float> mph, float limitMph = 0, Margins margins = {}) {
+  bool frame(Minimap& m, std::optional<float> mph, float limit = 0, Margins margins = {}) {
     if (mph) *mph /= 2.2369363f;
-    const bool ok = hud.tick(at(m.cm), mph, limitMph / 2.2369363f, margins, now += 16);
+    const bool ok = hud.tick(at(m.cm), mph, limit / 2.2369363f, margins, now += 16);
     // The game lays the widgets out: 1.5 units per point, 0.6 wide per letter.
     for (auto& w : g.widgets) {
       if (w.size() == 0x178) { put(at(w), widget::kSize, get<std::array<float, 2>>(at(w), widget::kFixedSize)); continue; }
@@ -174,7 +175,7 @@ TEST_F(Ring, LimitSignAppearsNearTheLimit) {
   EXPECT_EQ(g.look.signOut, 0);
   run(m, 60, 40.2f, 45);
   EXPECT_EQ(g.look.signOut, 1);
-  EXPECT_EQ(g.look.limitMph, 45);
+  EXPECT_EQ(g.look.limit, 45);
   RingHud plain{fakeFns(), false, {}};
   Minimap other;
   for (int i = 0; i < 60; ++i) plain.tick(at(other.cm), 40.0f, 20.0f, {}, now += 16);
@@ -342,4 +343,28 @@ TEST_F(Ring, StartsWithOnlyTheSignOrNothing) {
   EXPECT_EQ(g.look.signOut, 1);
   EXPECT_EQ(get<std::uint8_t>(other.child(1), widget::kVisible), 1);
   EXPECT_EQ(get<std::uint8_t>(other.child(2), widget::kVisible), 0);
+}
+
+TEST_F(Ring, KmhChangesTheNumbersNotTheBar) {
+  Minimap m;
+  run(m, 60, 67, 70);
+  EXPECT_EQ(g.text[m.child(2)], "67");
+  EXPECT_EQ(g.look.limit, 70);
+  hud.setUnits(Units::kmh);
+  run(m, 60, 67, 70);
+  EXPECT_EQ(g.text[m.child(2)], "108");
+  EXPECT_EQ(g.text[m.child(3)], "km/h");
+  EXPECT_EQ(get<std::int16_t>(m.child(2), widget::kPointSize), gauge::kWideNumberPoints);
+  EXPECT_EQ(g.look.limit, 113);
+  EXPECT_EQ(g.look.signOut, 1);
+  EXPECT_FALSE(g.look.over);
+  EXPECT_NEAR(g.look.mph, 67, 0.01);
+  EXPECT_NE(std::find(log.begin(), log.end(), "road limit 113 km/h"), log.end());
+  run(m, 60, 71, 70);
+  EXPECT_TRUE(g.look.over);
+  hud.setUnits(Units::mph);
+  run(m, 60, 67, 70);
+  EXPECT_EQ(g.text[m.child(2)], "67");
+  EXPECT_EQ(g.text[m.child(3)], "mph");
+  EXPECT_EQ(g.look.limit, 70);
 }

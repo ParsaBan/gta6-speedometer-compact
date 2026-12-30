@@ -16,7 +16,7 @@ Based on [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedo
 | Linux version | `src/linux/`, `linux/`, `src/game/abi.h`, `tools/build-linux.sh` |
 | Build script finds any Visual Studio 2022; check for other game builds | `tools/build.ps1`, `tools/port-check.py` |
 
-The sign still follows upstream's rule: shown within 5 mph of the limit or over it.
+The sign still follows upstream's rule: shown within 5 mph (8 km/h) of the limit or over it.
 
 ## Windows and Linux
 

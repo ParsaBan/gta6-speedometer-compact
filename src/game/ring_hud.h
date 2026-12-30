@@ -10,6 +10,7 @@
 #include "core/gauge.h"
 #include "core/layout.h"
 #include "core/limit_sign.h"
+#include "core/speed.h"
 #include "game/abi.h"
 
 // The game's own functions the ring needs. Plain pointers so tests can stand in for them.
@@ -34,7 +35,7 @@ struct RingFns {
 };
 
 // Shows the speed ring in the minimap's bottom right corner with three widgets of its own: the
-// painted gauge, the number and "mph". They are added to the minimap's frame once, belong to
+// painted gauge, the number and its unit. They are added to the minimap's frame once, belong to
 // it from then on, and are only hidden and shown after that. The game's widgets are read,
 // never changed. One instance; call it from the minimap's own thread only.
 class RingHud {
@@ -54,6 +55,8 @@ class RingHud {
   // Which of the two to show. The sign takes the ring's place when it is alone.
   void setShown(const Shown& shown) { shown_ = shown; }
 
+  void setUnits(Units units) { units_ = units; }
+
  private:
   struct Label {
     std::uintptr_t widget = 0;
@@ -66,6 +69,7 @@ class RingHud {
     std::uintptr_t ring = 0;
     Label number, unit;
     LimitSign sign;
+    Units units = Units::mph;
     Fade ringFade, signFade;
     std::uint8_t textOpacity = 100;
     gauge::Look look;
@@ -78,7 +82,7 @@ class RingHud {
     std::uint64_t lastMs = 0;
     std::uint64_t unseenMs = 0;  // how long it should have been on screen without being
     std::uint64_t textMs = 0;
-    int shownMph = -1;
+    int shownSpeed = -1;
     int loggedLimit = 0;
   };
 
@@ -98,5 +102,6 @@ class RingHud {
   LogFn log_;
   float iconOpacity_ = 0.35f;
   Shown shown_;
+  Units units_ = Units::mph;
   std::array<Slot, 4> slots_{};
 };

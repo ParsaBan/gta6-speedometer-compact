@@ -1,7 +1,7 @@
 # Speedometer Compact
 
 A mod based on [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedometer), which puts
-a mph ring and the road's speed limit on the minimap. UriFuentes made it and did most of the work; I
+a speed ring and the road's speed limit on the minimap. UriFuentes made it and did most of the work; I
 wanted it smaller and out of the way of the map icons.
 
 ![The ring and sign while driving, near the limit, over the limit, and see-through over a map icon](preview.png)
@@ -13,6 +13,7 @@ What I changed:
 - The ring and sign go see-through when a map icon is under them. It guesses wrong now and then.
 - You can turn off the speedometer or the speed limit sign and keep just the other.
 - Settings for the see-through effect.
+- mph or km/h from one setting, with the same download. The original has it too.
 - A Linux version.
 
 ## Install
@@ -31,6 +32,7 @@ nobody has tried it in the game yet, so let me know how it goes.
 On Windows they're in `mods\Speedometer\Speedometer.ini`, created on first run, and you can edit it
 while playing. On Linux they're in the pause menu under Mods.
 
+    Units=mph           kmh for km/h, changes the speed and the limit
     ShowSpeedometer=1   0 to hide the ring
     ShowSpeedLimit=1    0 to hide the sign
     MarginRight=-1      distance from the minimap's edge, -1 for the default
@@ -38,10 +40,12 @@ while playing. On Linux they're in the pause menu under Mods.
     FadeOverIcons=1     0 to keep it solid
     IconOpacity=35      percent, how solid it stays over an icon
 
-With the ring off, the sign moves into its place. If you're updating, your old ini won't have the two
-`Show` lines, so add them yourself.
+With the ring off, the sign moves into its place. If you're updating, new settings are added to your
+ini and yours are kept.
 
-The sign shows up within 5 mph of the limit, and the ring turns pink above it. If nothing shows up in
+Limits are converted exactly, so 70 mph shows as 113 km/h.
+
+The sign shows up within 5 mph (8 km/h) of the limit, and the ring turns pink above it. If nothing shows up in
 a car, check the log: `mods\Speedometer\Speedometer.log`, or `mods/.pengvin/logs/speedometer.log`.
 
 ## Building

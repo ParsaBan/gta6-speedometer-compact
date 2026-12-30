@@ -36,7 +36,7 @@ namespace {
 
 std::string gLog;
 std::map<std::uintptr_t, std::uintptr_t> gDetours;
-constexpr pengvin_config_id_t kOpacityId = 3;
+constexpr pengvin_config_id_t kOpacityId = 3, kKmhId = 4;
 int gOriginalTicks = 0, gRefuseHook = -1;
 std::map<std::string, pengvin_config_bool_fn> gSetBool;
 std::map<std::string, pengvin_config_int_fn> gSetInt;
@@ -82,10 +82,11 @@ pengvin_host_api_t makeHost(std::uintptr_t base) {
   h.config.get_int = [](std::uintptr_t, pengvin_config_id_t id) -> std::int64_t { return id == kOpacityId ? 35 : -1; };
   h.config.register_bool = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, bool,
                               pengvin_config_bool_fn f, std::uintptr_t) -> pengvin_config_id_t {
-    gSetBool[std::string(reinterpret_cast<const char*>(key.data), key.len)] = f;
-    return 9;
+    const std::string name(reinterpret_cast<const char*>(key.data), key.len);
+    gSetBool[name] = f;
+    return name == "use_kmh" ? kKmhId : pengvin_config_id_t{9};
   };
-  h.config.get_bool = [](std::uintptr_t, pengvin_config_id_t) { return true; };
+  h.config.get_bool = [](std::uintptr_t, pengvin_config_id_t id) { return id != kKmhId; };
   h.memory_ext.run_guarded = guarded;
   h.hooks.install_detour = [](std::uintptr_t, std::uintptr_t at, const std::uint8_t* want, std::size_t n,
                               std::uintptr_t to, std::uintptr_t* original) {
@@ -329,6 +330,15 @@ int main(int argc, char** argv) {
   tick(cm);
   CHECK(visible(1) && visible(2) && visible(3) && fills() == 2);
   std::puts("ok: speedometer and speed limit on and off");
+
+  gSetBool.at("use_kmh")(0, kKmhId, true);
+  tick(cm);
+  CHECK(gTexts[kids[2]] == "80" && gTexts[kids[3]] == "km/h");
+  CHECK(gLog.find("road limit 72 km/h") != std::string::npos);
+  gSetBool.at("use_kmh")(0, kKmhId, false);
+  tick(cm);
+  CHECK(gTexts[kids[2]] == "50" && gTexts[kids[3]] == "mph");
+  std::puts("ok: km/h and back");
 
   // Bad memory anywhere is survived.
   standIn(rva::kVehicleRoute, p(&badRoute));

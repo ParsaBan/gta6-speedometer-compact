@@ -2,20 +2,24 @@
 #include <cstdint>
 #include <optional>
 
-// Posted limit in mph from the road's own metres per second; nothing if it makes no sense.
-std::optional<int> postedMphFromMps(float mps);
+#include "core/speed.h"
 
-// Follows the road's limit. The sign is out within 5 mph of it or above; `over` is above it.
+// Posted limit from the road's own metres per second; nothing if it makes no sense. Limits are
+// whole fives in mph, so in km/h they are that sign converted (70 mph is 113).
+std::optional<int> postedLimitFromMps(float mps, Units units);
+
+// Follows the road's limit. The sign is out within 5 mph (8 km/h) of it or above; `over` is above
+// it. Speeds and limits are the numbers on screen; start a new one when the units change.
 class LimitSign {
  public:
-  void update(std::uint64_t nowMs, int mph, std::optional<int> limitMph);
+  void update(std::uint64_t nowMs, int speed, std::optional<int> limit, Units units);
 
   float out() const;  // 0..1, eased
-  int limitMph() const { return limit_; }  // the last one known; 0 none yet
+  int limit() const { return limit_; }  // the last one known; 0 none yet
   bool over() const { return over_; }
 
  private:
-  static constexpr int kNearMph = 5;
+  static constexpr int kNearMph = 5, kNearKmh = 8;
   static constexpr std::uint64_t kSlideMs = 220;
   static constexpr std::uint64_t kHoldMs = 700;     // no flapping around the threshold
   static constexpr std::uint64_t kNewLimitMs = 300;  // no flapping at junctions

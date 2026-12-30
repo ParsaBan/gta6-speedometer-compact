@@ -19,7 +19,7 @@ std::uint32_t faded(std::uint32_t argb, float by) {
   return static_cast<std::uint32_t>(a) << 24 | (argb & 0xFFFFFF);
 }
 
-void sign(ShapePainter& p, int mph, float opacity, float left) {
+void sign(ShapePainter& p, int limit, float opacity, float left) {
   const std::uint32_t plate = faded(kPlate, opacity), ink = faded(kInk, opacity);
   const float cx = left + kSignWidth / 2;
   const float top = kCentreY - kSignH / 2;
@@ -27,7 +27,7 @@ void sign(ShapePainter& p, int mph, float opacity, float left) {
   p.roundedRect(cx - kSignW / 2, top, kSignW, kSignH, 9);
   p.layer(0, ink, 2.1f);
   p.text("Limit", cx, top + 10, 10.5f, 3.6f);
-  const std::string digits = std::to_string(mph);
+  const std::string digits = std::to_string(limit);
   const bool wide = digits.size() > 2;
   p.layer(0, ink, wide ? 3.2f : 4.4f);
   p.text(digits, cx, top + (wide ? 32.5f : 31), wide ? 16.0f : 20.0f, wide ? 4.8f : 7);
@@ -38,8 +38,8 @@ void sign(ShapePainter& p, int mph, float opacity, float left) {
 Drawing draw(const Look& look) {
   ShapePainter p;
   const float out = std::clamp(look.signOut, 0.0f, 1.0f);
-  const bool withSign = out > 0 && look.limitMph > 0;
-  if (withSign) sign(p, look.limitMph, out * look.signOpacity, look.ring ? 0 : kSignAloneX);
+  const bool withSign = out > 0 && look.limit > 0;
+  if (withSign) sign(p, look.limit, out * look.signOpacity, look.ring ? 0 : kSignAloneX);
   if (!look.ring) {
     if (!withSign) {  // something invisible: an empty drawing would leave the last one on screen
       p.layer(faded(kDisc, 0));
@@ -62,7 +62,7 @@ Drawing draw(const Look& look) {
 bool looksDifferent(const Look& a, const Look& b) {
   if (a.signOut != b.signOut || a.ring != b.ring) return true;
   if (b.signOut > 0 && a.signOpacity != b.signOpacity) return true;
-  if (b.signOut > 0 && a.limitMph != b.limitMph) return true;
+  if (b.signOut > 0 && a.limit != b.limit) return true;
   if (!b.ring) return false;
   if (a.over != b.over || a.ringOpacity != b.ringOpacity) return true;
   const float x = std::min(a.mph, kFullMph), y = std::min(b.mph, kFullMph);

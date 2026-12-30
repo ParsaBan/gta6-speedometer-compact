@@ -51,10 +51,10 @@ std::string svg(const Drawing& d) {
 }  // namespace
 
 TEST(Gauge, SignIsOnlyPaintedWhenOut) {
-  const auto hidden = gauge::draw({.mph = 40, .limitMph = 45, .signOut = 0});
+  const auto hidden = gauge::draw({.mph = 40, .limit = 45, .signOut = 0});
   EXPECT_EQ(hidden, gauge::draw({.mph = 40}));
   EXPECT_EQ(hidden.fills.size(), 1u);  // the disc alone
-  EXPECT_EQ(gauge::draw({.mph = 40, .limitMph = 45, .signOut = 1}).fills.size(), 2u);
+  EXPECT_EQ(gauge::draw({.mph = 40, .limit = 45, .signOut = 1}).fills.size(), 2u);
 }
 
 TEST(Gauge, RingFillsWithSpeedAndTurnsPinkOverTheLimit) {
@@ -65,7 +65,7 @@ TEST(Gauge, RingFillsWithSpeedAndTurnsPinkOverTheLimit) {
 }
 
 TEST(Gauge, SignLetteringClearsTheRingAndThePlatesEdge) {
-  for (int limit = 5; limit <= 120; limit += 5) {
+  for (int limit = 5; limit <= 200; ++limit) {
     const auto d = gauge::draw({30, limit, 1});
     for (const auto& p : readDrawing(d)) {
       if (p.fill || p.stroke < 2 || p.stroke > 3) continue;  // the two lettering layers
@@ -133,17 +133,17 @@ TEST(Gauge, Preview) {
        "font-weight:400;fill:#f9f9f9;text-anchor:middle;dominant-baseline:central}</style>";
   const gauge::Look looks[]{{0, 0, 0},     {57, 0, 0},      {104, 0, 0},   {31, 35, 0.35f},
                             {33, 35, 0.7f}, {41, 45, 1},     {88, 70, 1, true}, {108, 100, 1, true},
-                            {62, 65, 1},    {29, 30, 1},     {18, 20, 1},   {47, 0, 0, true}};
+                            {62, 65, 1},    {29, 30, 1},     {18, 20, 1},   {47, 0, 0, true}, {67, 113, 1}, {90, 129, 1, true}};
   for (const auto& l : looks)
     f << "<svg viewBox='0 0 " << gauge::kWidth << ' ' << gauge::kHeight << "'>"
       << svg(gauge::draw(l)) << "<text x='96' y='" << gauge::kCentreY - gauge::kNumberRise
-      << "' font-size='" << (l.mph > 99 ? gauge::kWideNumberPoints : gauge::kNumberPoints) << "'>"
-      << std::lround(l.mph) << "</text><text x='96' y='" << gauge::kCentreY + gauge::kUnitDrop
-      << "' font-size='" << gauge::kUnitPoints << "' opacity='.82'>mph</text></svg>";
+      << "' font-size='" << (l.mph * (l.limit > 100 ? 1.609344f : 1) > 99 ? gauge::kWideNumberPoints : gauge::kNumberPoints) << "'>"
+      << std::lround(l.mph * (l.limit > 100 ? 1.609344f : 1)) << "</text><text x='96' y='" << gauge::kCentreY + gauge::kUnitDrop
+      << "' font-size='" << gauge::kUnitPoints << "' opacity='.82'>" << (l.limit > 100 ? "km/h" : "mph") << "</text></svg>";
 }
 
 TEST(Gauge, TheSignAloneTakesTheRingsPlace) {
-  const gauge::Look alone{.mph = 44, .limitMph = 45, .signOut = 1, .ring = false};
+  const gauge::Look alone{.mph = 44, .limit = 45, .signOut = 1, .ring = false};
   const auto d = gauge::draw(alone);
   EXPECT_EQ(d.fills.size(), 1u);  // the plate, no disc
   expectInside(d);

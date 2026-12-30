@@ -4,11 +4,32 @@
 
 #include <algorithm>
 #include <fstream>
+#include <string>
 #include <system_error>
+#include <utility>
+
+namespace {
+
+std::wstring read(const std::filesystem::path& ini, const wchar_t* key) {
+  wchar_t b[32]{};
+  GetPrivateProfileStringW(L"Speedometer", key, L"", b, static_cast<DWORD>(std::size(b)), ini.c_str());
+  return b;
+}
+
+void addMissing(const std::filesystem::path& ini) {
+  constexpr std::pair<const wchar_t*, const wchar_t*> kNew[]{
+      {L"ShowSpeedometer", L"1"}, {L"ShowSpeedLimit", L"1"}, {L"Units", L"mph"}};
+  for (const auto& [key, value] : kNew)
+    if (read(ini, key).empty()) WritePrivateProfileStringW(L"Speedometer", key, value, ini.c_str());
+}
+
+}  // namespace
 
 void writeDefaultConfig(const std::filesystem::path& ini) {
   std::error_code ec;
-  if (std::filesystem::exists(ini, ec) || ec) return;
+  const bool exists = std::filesystem::exists(ini, ec);
+  if (ec) return;
+  if (exists) return addMissing(ini);
   std::filesystem::create_directories(ini.parent_path(), ec);
   std::ofstream f(ini, std::ios::binary);
   f << "; Speedometer position, in the game's own UI units (0 to 4000).\r\n"
@@ -17,6 +38,8 @@ void writeDefaultConfig(const std::filesystem::path& ini) {
        "; 1 = show, 0 = hide. The speed limit sign takes the speedometer's place when it is alone.\r\n"
        "ShowSpeedometer=1\r\n"
        "ShowSpeedLimit=1\r\n"
+       "; mph or kmh, for the speed and the limit.\r\n"
+       "Units=mph\r\n"
        "; Distance from the right edge of the minimap.\r\n"
        "MarginRight=-1\r\n"
        "; Distance from the bottom edge of the minimap.\r\n"
@@ -41,6 +64,13 @@ Shown loadShown(const std::filesystem::path& ini) {
     return GetPrivateProfileIntW(L"Speedometer", key, 1, ini.c_str()) != 0;
   };
   return {on(L"ShowSpeedometer"), on(L"ShowSpeedLimit")};
+}
+
+Units loadUnits(const std::filesystem::path& ini) {
+  const std::wstring v = read(ini, L"Units");
+  for (const wchar_t* name : {L"kmh", L"km/h", L"kph"})
+    if (_wcsicmp(v.c_str(), name) == 0) return Units::kmh;
+  return Units::mph;
 }
 
 float loadIconOpacity(const std::filesystem::path& ini) {

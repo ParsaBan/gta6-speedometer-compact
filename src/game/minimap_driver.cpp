@@ -94,6 +94,11 @@ void MinimapDriver::beginTick(std::uintptr_t minimap, std::optional<float> mps,
   if (!s) return;
   s->mps = mps;
   s->margins = margins;
+  if (s->units != units_) {
+    s->units = units_;
+    s->shown = -1;
+    s->top = 0;
+  }
   s->nowMs = nowMs;
   // The game skips the altimeter update unless this is set; raise it for this tick only.
   s->raisedFlag = (mps || s->owned) && enabled == 0 &&
@@ -128,7 +133,7 @@ void MinimapDriver::bind(Slot& s, std::uintptr_t text) {
   if (s.arrow && !(readAt(s.arrow + widget::kFlag153, s.arrowFlag153) &&
                    readAt(s.arrow + widget::kVisible, s.arrowVisible)))
     s.arrow = 0;
-  s.shownMph = -1;
+  s.shown = -1;
   s.reportIn = kReportAfterTicks;
   report("game layout", s);
 }
@@ -153,20 +158,20 @@ bool MinimapDriver::show(Slot& s) {
   if (panelMoved) fns_.invalidateLayout(ptr(s.panel.ptr));
   if (textMoved) fns_.invalidateLayout(ptr(text));
 
-  const int mph = mphFromMps(*s.mps);
+  const int speed = speedFromMps(*s.mps, s.units);
   std::uint8_t dirty = 0;
   readAt(s.minimap + minimap::kAltimeterDirty, dirty);
-  if (dirty || s.shownMph < 0 ||
-      (mph != s.shownMph && s.nowMs - s.textMs >= kTextIntervalMs)) {
-    fns_.setText(ptr(text), speedText(mph).c_str());
+  if (dirty || s.shown < 0 ||
+      (speed != s.shown && s.nowMs - s.textMs >= kTextIntervalMs)) {
+    fns_.setText(ptr(text), speedText(speed, s.units).c_str());
     writeAt(s.minimap + minimap::kAltimeterDirty, std::uint8_t{0});
-    s.shownMph = mph;
+    s.shown = speed;
     s.textMs = s.nowMs;
   }
   fns_.setShowAltimeter(ptr(s.minimap + minimap::kShowAltimeter), 1, 0);
 
-  if (!s.owned) s.topMph = 0;
-  s.topMph = std::max(s.topMph, mph);
+  if (!s.owned) s.top = 0;
+  s.top = std::max(s.top, speed);
   s.owned = true;
   if (s.reportIn > 0 && --s.reportIn == 0) report("speed layout", s);
   return true;
@@ -174,7 +179,7 @@ bool MinimapDriver::show(Slot& s) {
 
 void MinimapDriver::release(Slot& s) {
   s.owned = false;
-  s.shownMph = -1;
+  s.shown = -1;
   std::uintptr_t text = 0;
   // Only touch the widgets if they are still the ones on this minimap.
   if (readAt(s.minimap + minimap::kAltimeterText, text) && text == s.text.ptr) {
@@ -191,7 +196,7 @@ void MinimapDriver::release(Slot& s) {
   s.panel = {};
   s.arrow = 0;
   writeAt(s.minimap + minimap::kAltimeterDirty, std::uint8_t{1});
-  if (log_) log_("speed hidden, altimeter given back; top speed shown " + speedText(s.topMph));
+  if (log_) log_("speed hidden, altimeter given back; top speed shown " + speedText(s.top, s.units));
 }
 
 bool MinimapDriver::move(MovedWidget& w, const Margins& m, bool outer) {

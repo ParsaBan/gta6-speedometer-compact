@@ -8,20 +8,37 @@ namespace {
 struct Drive {
   LimitSign s;
   std::uint64_t t = 1000;
+  Units units = Units::mph;
   void go(int ms, int mph, std::optional<int> limit) {
-    for (int i = 0; i < ms; i += 10) s.update(t += 10, mph, limit);
+    for (int i = 0; i < ms; i += 10) s.update(t += 10, mph, limit, units);
   }
 };
 }  // namespace
 
 TEST(LimitSign, PostedSpeedsComeFromTheRoadsMetresPerSecond) {
-  EXPECT_EQ(postedMphFromMps(15.65f), 35);
-  EXPECT_EQ(postedMphFromMps(29.06f), 65);
-  EXPECT_EQ(postedMphFromMps(11.0f), 25);
-  EXPECT_FALSE(postedMphFromMps(0));
-  EXPECT_FALSE(postedMphFromMps(-5));
-  EXPECT_FALSE(postedMphFromMps(1e9f));
-  EXPECT_FALSE(postedMphFromMps(std::numeric_limits<float>::quiet_NaN()));
+  EXPECT_EQ(postedLimitFromMps(15.65f, Units::mph), 35);
+  EXPECT_EQ(postedLimitFromMps(29.06f, Units::mph), 65);
+  EXPECT_EQ(postedLimitFromMps(11.0f, Units::mph), 25);
+  EXPECT_FALSE(postedLimitFromMps(0, Units::mph));
+  EXPECT_FALSE(postedLimitFromMps(-5, Units::mph));
+  EXPECT_FALSE(postedLimitFromMps(1e9f, Units::mph));
+  EXPECT_FALSE(postedLimitFromMps(std::numeric_limits<float>::quiet_NaN(), Units::mph));
+}
+
+TEST(LimitSign, KmhLimitsAreTheMphSignsConverted) {
+  EXPECT_EQ(postedLimitFromMps(31.29f, Units::kmh), 113);  // 70 mph
+  EXPECT_EQ(postedLimitFromMps(15.65f, Units::kmh), 56);   // 35 mph
+  EXPECT_EQ(postedLimitFromMps(11.0f, Units::kmh), 40);    // 25 mph, not 11 m/s
+  EXPECT_FALSE(postedLimitFromMps(0, Units::kmh));
+}
+
+TEST(LimitSign, InKmhOutFromEightBelowAndPinkFromTheNextNumber) {
+  for (int kmh = 1; kmh < 150; ++kmh) {
+    Drive r{.units = Units::kmh};
+    r.go(500, kmh, 72);
+    EXPECT_EQ(r.s.out(), kmh >= 64 ? 1 : 0) << kmh;
+    EXPECT_EQ(r.s.over(), kmh > 72) << kmh;
+  }
 }
 
 TEST(LimitSign, OutFromFiveBelowTheLimitAndAbove) {
@@ -107,9 +124,9 @@ TEST(LimitSign, IgnoresAPassingRoadButTakesTheNextOne) {
   Drive r;
   r.go(500, 50, 45);
   r.go(100, 50, 30);
-  EXPECT_EQ(r.s.limitMph(), 45);
+  EXPECT_EQ(r.s.limit(), 45);
   r.go(300, 50, 45);
-  EXPECT_EQ(r.s.limitMph(), 45);
+  EXPECT_EQ(r.s.limit(), 45);
   r.go(500, 50, 55);
-  EXPECT_EQ(r.s.limitMph(), 55);
+  EXPECT_EQ(r.s.limit(), 55);
 }

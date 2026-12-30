@@ -3,17 +3,19 @@
 #include <algorithm>
 #include <cmath>
 
-std::optional<int> postedMphFromMps(float mps) {
+std::optional<int> postedLimitFromMps(float mps, Units units) {
   if (!std::isfinite(mps) || mps <= 0 || mps > 90) return std::nullopt;
   const int mph = static_cast<int>(std::lround(mps * 2.23694f / 5)) * 5;
-  return mph > 0 ? std::optional(mph) : std::nullopt;
+  if (mph <= 0) return std::nullopt;
+  return units == Units::kmh ? static_cast<int>(std::lround(mph * 1.609344f)) : mph;
 }
 
-void LimitSign::update(std::uint64_t nowMs, int mph, std::optional<int> limitMph) {
+void LimitSign::update(std::uint64_t nowMs, int speed, std::optional<int> limit,
+                       Units units) {
   const std::uint64_t dt = lastMs_ ? std::min<std::uint64_t>(nowMs - lastMs_, 100) : 0;
   lastMs_ = nowMs;
 
-  const int now = limitMph.value_or(0);
+  const int now = limit.value_or(0);
   if (now != candidate_) {
     candidate_ = now;
     candidateMs_ = nowMs;
@@ -26,11 +28,12 @@ void LimitSign::update(std::uint64_t nowMs, int mph, std::optional<int> limitMph
     known_ = false;
   }
 
-  const bool faster = known_ && mph > limit_;
+  const bool faster = known_ && speed > limit_;
   if (faster) overMs_ = nowMs;
   over_ = faster || (known_ && over_ && nowMs - overMs_ < kOverHoldMs);
 
-  const bool wanted = known_ && mph > 0 && mph >= limit_ - kNearMph;
+  const int near = units == Units::kmh ? kNearKmh : kNearMph;
+  const bool wanted = known_ && speed > 0 && speed >= limit_ - near;
   if (wanted) wantedMs_ = nowMs;
   shown_ = wanted || (shown_ && nowMs - wantedMs_ < kHoldMs);
 

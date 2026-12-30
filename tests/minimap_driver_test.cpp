@@ -190,3 +190,13 @@ TEST_F(Driver, TextUpdatesAreThrottledAndSettledLayoutIsLogged) {
   for (const auto& l : log) settled += l.starts_with("speed layout: panel");
   EXPECT_EQ(settled, 1);
 }
+
+TEST_F(Driver, ChangingTheUnitsRewritesTheText) {
+  Minimap m;
+  frame(m, 26.8224f);
+  d.setUnits(Units::kmh);
+  frame(m, 26.8224f);
+  EXPECT_EQ(gTexts, (std::vector<std::string>{"60 mph", "97 km/h"}));
+  frame(m, std::nullopt);
+  EXPECT_TRUE(log.back().ends_with("top speed shown 97 km/h")) << log.back();
+}

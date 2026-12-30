@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include "plugin/config.h"
@@ -63,5 +64,40 @@ TEST(Config, EachPartCanBeSwitchedOff) {
   std::ofstream(ini) << "[Speedometer]\nShowSpeedometer=0\n";
   EXPECT_EQ(loadShown(ini), (Shown{false, true}));
   std::ofstream(ini) << "[Speedometer]\nShowSpeedLimit=0\n";
+  EXPECT_EQ(loadShown(ini), (Shown{true, false}));
+}
+
+TEST(Config, UnitsAreMphUnlessTheFileSaysKmh) {
+  TempDir t;
+  const auto ini = t.dir / "Speedometer.ini";
+  EXPECT_EQ(loadUnits(ini), Units::mph);
+  writeDefaultConfig(ini);
+  EXPECT_EQ(loadUnits(ini), Units::mph);
+  for (const char* v : {"kmh", "KMH", "km/h", " kph "}) {
+    std::ofstream(ini) << "[Speedometer]\nUnits=" << v << "\n";
+    EXPECT_EQ(loadUnits(ini), Units::kmh) << v;
+  }
+  for (const char* v : {"mph", "", "knots"}) {
+    std::ofstream(ini) << "[Speedometer]\nUnits=" << v << "\n";
+    EXPECT_EQ(loadUnits(ini), Units::mph) << v;
+  }
+}
+
+TEST(Config, AnOlderFileGetsTheNewSettingsAndKeepsItsOwn) {
+  TempDir t;
+  const auto ini = t.dir / "Speedometer.ini";
+  std::filesystem::create_directories(t.dir);
+  std::ofstream(ini) << "; mine\n[Speedometer]\nMarginRight=40\nShowSpeedLimit=0\nIconOpacity=20\n";
+  writeDefaultConfig(ini);
+  writeDefaultConfig(ini);  // the next start changes nothing more
+  std::ifstream f(ini);
+  const std::string s{std::istreambuf_iterator<char>(f), {}};
+  EXPECT_NE(s.find("; mine"), std::string::npos);
+  for (const char* line : {"MarginRight=40", "ShowSpeedLimit=0", "IconOpacity=20", "ShowSpeedometer=1", "Units=mph"}) {
+    const auto at = s.find(line);
+    EXPECT_NE(at, std::string::npos) << line;
+    EXPECT_EQ(s.find(line, at + 1), std::string::npos) << line;
+  }
+  EXPECT_EQ(loadConfig(ini), (Margins{40, -1}));
   EXPECT_EQ(loadShown(ini), (Shown{true, false}));
 }

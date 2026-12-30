@@ -1,5 +1,6 @@
 #pragma once
 #include "core/layout.h"
+#include "core/speed.h"
 #include "game/image.h"
 
 enum class Style { ring, ringWithLimitSign };
@@ -14,4 +15,5 @@ void modStop();
 // Safe from any thread, any time.
 void modSetMargins(const Margins& margins);
 void modSetShown(const Shown& shown);
+void modSetUnits(Units units);
 void modSetIconOpacity(float opacity);  // 0..1 over a minimap icon

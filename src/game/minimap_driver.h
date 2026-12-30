@@ -6,6 +6,7 @@
 #include <string>
 
 #include "core/layout.h"
+#include "core/speed.h"
 #include "game/abi.h"
 
 // The game's own functions the driver calls. Plain pointers so tests can stand in for them.
@@ -30,6 +31,8 @@ class MinimapDriver {
                  std::uint64_t nowMs);
   void endTick(std::uintptr_t minimap);
 
+  void setUnits(Units units) { units_ = units; }
+
   // In place of the game's altimeter update. False: run the game's own.
   bool updateAltimeter(std::uintptr_t minimap);
 
@@ -45,6 +48,7 @@ class MinimapDriver {
     std::optional<float> mps;
     std::uint64_t nowMs = 0;
     Margins margins;
+    Units units = Units::mph;
     bool raisedFlag = false;  // we set "altimeter enabled" for this tick
     bool owned = false;       // the text shows our speed
     MovedWidget text;
@@ -52,8 +56,8 @@ class MinimapDriver {
     std::uintptr_t arrow = 0;
     std::uint8_t arrowFlag153 = 0;
     std::uint8_t arrowVisible = 1;
-    int shownMph = -1;
-    int topMph = 0;
+    int shown = -1;  // the number on screen
+    int top = 0;
     std::uint64_t textMs = 0;
     int reportIn = 0;  // ticks until the settled layout is logged
   };
@@ -68,5 +72,6 @@ class MinimapDriver {
 
   GameFns fns_;
   LogFn log_;
+  Units units_ = Units::mph;
   std::array<Slot, 4> slots_{};
 };

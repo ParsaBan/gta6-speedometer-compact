@@ -3,11 +3,16 @@
 #include <algorithm>
 #include <cmath>
 
-int mphFromMps(float mps) {
+int speedFromMps(float mps, Units units) {
   constexpr float kRestMps = 0.14f;
-  constexpr float kMphPerMps = 2.2369363f;
+  constexpr float kMphPerMps = 2.2369363f, kKmhPerMps = 3.6f;
   if (!std::isfinite(mps) || mps < kRestMps) return 0;
-  return static_cast<int>(std::lround(std::min(mps * kMphPerMps, 999.0f)));
+  const float perMps = units == Units::kmh ? kKmhPerMps : kMphPerMps;
+  return static_cast<int>(std::lround(std::min(mps * perMps, 999.0f)));
 }
 
-std::string speedText(int mph) { return std::to_string(mph) + " mph"; }
+const char* unitText(Units units) { return units == Units::kmh ? "km/h" : "mph"; }
+
+std::string speedText(int speed, Units units) {
+  return std::to_string(speed) + " " + unitText(units);
+}
