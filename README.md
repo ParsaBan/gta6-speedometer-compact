@@ -49,6 +49,26 @@ Use only one of the two versions at a time.
 
 **To remove it,** delete the `.asi` file. Your saves are never touched.
 
+## Dependencies
+
+**To use it:**
+
+- The Xbox Series X version of the game, build 1.0.2.1.
+- A runner that loads `.asi` mods. Larp More Better 0.8.1 does this itself, so **VISE is not needed**
+  there. A runner that does not load `.asi` files needs a separate loader.
+
+There is nothing else to install: MinHook is built into the `.asi`, and so is the Visual C++ runtime.
+
+**To build it:**
+
+| Dependency | Version | Used for |
+| --- | --- | --- |
+| Visual Studio 2022 or its Build Tools, with C++ and its CMake tools | CMake 3.28 or newer | compiling |
+| Git | any recent | fetching the two libraries below |
+| [MinHook](https://github.com/TsudaKageyu/minhook) | 1.3.4, fetched by the build | hooking the game's functions; part of the mod |
+| [GoogleTest](https://github.com/google/googletest) | 1.15.2, fetched by the build | tests only; not part of the mod |
+| Python 3 | optional | only for `tools/port-check.py` |
+
 ## Does it work with my runner?
 
 You need the Xbox Series X version of the game, build **1.0.2.1**. On any other build the mod does
