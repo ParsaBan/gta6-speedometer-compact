@@ -10,15 +10,16 @@ What I changed:
 - The sign sits to the left of the ring and fades in. It used to slide out from behind it.
 - The ring and sign go see-through when a map icon is under them. It guesses wrong now and then.
 - `FadeOverIcons` and `IconOpacity` settings.
+- A Linux version.
 
 ## Install
 
 Close the game and download the Windows or Linux zip from [releases](../../releases/latest).
 
-**Windows builds:** put `SpeedometerLimit.asi` in your `mods` folder. You don't need VISE if your build
+Windows builds: put `SpeedometerLimit.asi` in your `mods` folder. You don't need VISE if your build
 loads `.asi` mods itself.
 
-**Linux builds:** put the `speedometer` folder in your `mods` folder and switch it on in the launcher's
+Linux builds: put the `speedometer` folder in your `mods` folder and switch it on in the launcher's
 Mods tab. This is for PengVIn's native mods and needs glibc 2.38 or newer. It passes its tests but
 nobody has tried it in the game yet, so let me know how it goes.
 
