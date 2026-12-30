@@ -17,7 +17,12 @@ void writeDefaultConfig(const std::filesystem::path& ini) {
        "; Distance from the right edge of the minimap.\r\n"
        "MarginRight=-1\r\n"
        "; Distance from the bottom edge of the minimap.\r\n"
-       "MarginBottom=-1\r\n";
+       "MarginBottom=-1\r\n"
+       "; 1 = turn see-through over icons on the minimap, 0 = always solid.\r\n"
+       "FadeOverIcons=1\r\n"
+       "; How solid the ring or the sign stays while it covers an icon on the minimap, in\r\n"
+       "; percent, from 0 (invisible) to 100 (solid). Only used with FadeOverIcons=1.\r\n"
+       "IconOpacity=35\r\n";
 }
 
 Margins loadConfig(const std::filesystem::path& ini) {
@@ -26,4 +31,10 @@ Margins loadConfig(const std::filesystem::path& ini) {
     return std::clamp(v, -1, 4000);
   };
   return {get(L"MarginRight"), get(L"MarginBottom")};
+}
+
+float loadIconOpacity(const std::filesystem::path& ini) {
+  if (GetPrivateProfileIntW(L"Speedometer", L"FadeOverIcons", 1, ini.c_str()) == 0) return 1;
+  const int v = static_cast<int>(GetPrivateProfileIntW(L"Speedometer", L"IconOpacity", 35, ini.c_str()));
+  return static_cast<float>(std::clamp(v, 0, 100)) / 100;
 }

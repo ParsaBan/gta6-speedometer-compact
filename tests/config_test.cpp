@@ -35,3 +35,19 @@ TEST(Config, ReadsClampsAndNeverOverwrites) {
   writeDefaultConfig(ini);
   EXPECT_EQ(loadConfig(ini), (Margins{40, 4000}));
 }
+
+TEST(Config, IconOpacityDefaultsAndClamps) {
+  TempDir t;
+  const auto ini = t.dir / "Speedometer.ini";
+  EXPECT_FLOAT_EQ(loadIconOpacity(ini), 0.35f);
+  writeDefaultConfig(ini);
+  EXPECT_FLOAT_EQ(loadIconOpacity(ini), 0.35f);
+  std::ofstream(ini) << "[Speedometer]\nIconOpacity=250\n";
+  EXPECT_EQ(loadIconOpacity(ini), 1);
+  std::ofstream(ini) << "[Speedometer]\nIconOpacity=-5\n";
+  EXPECT_EQ(loadIconOpacity(ini), 0);
+  std::ofstream(ini) << "[Speedometer]\nFadeOverIcons=0\nIconOpacity=20\n";
+  EXPECT_EQ(loadIconOpacity(ini), 1);  // switched off
+  std::ofstream(ini) << "[Speedometer]\nFadeOverIcons=1\nIconOpacity=20\n";
+  EXPECT_FLOAT_EQ(loadIconOpacity(ini), 0.2f);
+}

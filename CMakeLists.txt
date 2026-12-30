@@ -18,12 +18,14 @@ add_library(sp_mod STATIC
   src/core/shape_path.cpp
   src/core/gauge.cpp
   src/core/limit_sign.cpp
+  src/core/cover.cpp
   src/game/safe_mem.cpp
   src/game/image.cpp
   src/game/hookset.cpp
   src/game/player_vehicle.cpp
   src/game/minimap_driver.cpp
   src/game/road_limit.cpp
+  src/game/map_icons.cpp
   src/game/gauge_render.cpp
   src/game/ring_hud.cpp
   src/game/mod.cpp
@@ -45,7 +47,7 @@ add_executable(sp_tests tests/image_test.cpp tests/hookset_test.cpp tests/speed_
   tests/layout_test.cpp tests/player_vehicle_test.cpp tests/minimap_driver_test.cpp
   tests/addresses_test.cpp tests/config_test.cpp tests/shape_path_test.cpp tests/gauge_test.cpp
   tests/limit_sign_test.cpp tests/road_limit_test.cpp tests/ring_hud_test.cpp
-  tests/gauge_render_test.cpp)
+  tests/gauge_render_test.cpp tests/cover_test.cpp tests/map_icons_test.cpp)
 target_link_libraries(sp_tests PRIVATE sp_mod GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(sp_tests DISCOVERY_MODE PRE_TEST)

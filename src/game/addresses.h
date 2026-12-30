@@ -31,6 +31,9 @@ inline constexpr Fn kSetShowAltimeter{0x00B84C10, {0xE9, 0x1B, 0x00, 0x00, 0x00,
 inline constexpr Fn kInvalidateLayout{0x00CDCEB0, {0x56, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x89, 0xCE,
                                                    0x48, 0x8B, 0x49, 0x70, 0xBA, 0x00, 0x0A, 0x00}};
 
+inline constexpr Fn kSetOpacity{0x0194F690, {0x56, 0x48, 0x83, 0xEC, 0x20, 0x38, 0x91, 0x57,
+                                             0x01, 0x00, 0x00, 0x75, 0x06, 0x48, 0x83, 0xC4}};
+
 // The gauge's own widgets, made and attached the way the game does it at 0x02259800:
 // create, hide, name, append to the panel.
 inline constexpr Fn kNewShape{0x00FDE7D0, {0x56, 0x48, 0x83, 0xEC, 0x20, 0xB9, 0x78, 0x01,
@@ -73,12 +76,13 @@ inline constexpr Fn kRoadNodeAt{0x04EB7050, {0x48, 0x63, 0xC2, 0x8B, 0x0C, 0xC1,
 // kRoadNodeAt is only called by kRouteRoadNode, which jumps to it.
 inline constexpr std::array kAll{
     kMinimapTick, kUpdateAltimeter, kSetText, kSetVisible, kSetHorizonHidden, kSetShowAltimeter,
-    kInvalidateLayout, kNewShape, kNewText, kInsertChild, kMarkDirty, kHeapEnter, kHeapLeave,
+    kInvalidateLayout, kSetOpacity, kNewShape, kNewText, kInsertChild, kMarkDirty, kHeapEnter, kHeapLeave,
     kHeapAlloc, kWidgetRender, kShapeRender, kNodeValid, kReserveBytes, kGrowFills, kGrowStrokes,
     kSetNodePath, kVehicleRoute, kRouteRoadNode, kRoadNodeAt};
 
 // Data.
 inline constexpr std::uint32_t kPlayerVehicle = 0x0AB760C8;  // CVehicle*, null on foot
+inline constexpr std::uint32_t kIconPool = 0x074E1750;  // ptr to the map icons' records
 inline constexpr std::uint32_t kPauseA = 0x078AEF10;         // ptr; byte +1 bit 0 = paused
 inline constexpr std::uint32_t kPauseB = 0x074F8AC8;         // ptr; u32 +0x10 == 4 = paused
 inline constexpr std::uint32_t kShapeAllocator = 0x0ABCC310;  // ptr; virtual at +0x50 allocates
@@ -95,6 +99,31 @@ inline constexpr std::uint32_t kAltimeterEnabled = 0x2F8;
 inline constexpr std::uint32_t kShowAltimeter = 0x2FA;
 inline constexpr std::uint32_t kAltimeterDirty = 0x2FE;
 }  // namespace minimap
+
+// The minimap's viewport object (minimap::kViewport): its camera, as row-vector matrices.
+namespace map_camera {
+inline constexpr std::uint32_t kPlayer = 0x19AB8;      // float x, y, z: the arrow's place
+inline constexpr std::uint32_t kView = 0x19C10;        // float[4][4]
+inline constexpr std::uint32_t kProjection = 0x19C50;  // float[4][4]
+}  // namespace map_camera
+
+// One record per icon on the map, shown or not. docs/PORTING.md says how each was found.
+namespace map_icon {
+inline constexpr std::uint32_t kStride = 0x150;
+inline constexpr std::uint32_t kMaxRecords = 1100;
+inline constexpr std::uint32_t kPosition = 0xD0;    // float x, y, z in the world
+inline constexpr std::uint32_t kPlate = 0xF0;       // u32, colour behind the picture
+inline constexpr std::uint32_t kDistanceSq = 0x104;  // float, from the player
+inline constexpr std::uint32_t kRangeSq = 0x10C;     // float, how near it has to be to show
+inline constexpr std::uint32_t kFlags = 0x114;       // u8
+inline constexpr std::uint32_t kKind = 0x115;        // u8
+inline constexpr std::uint32_t kIndex = 0x144;       // u16, the record's own number
+inline constexpr std::uint8_t kFlagInsideOnly = 0x10;  // not kept at the edge
+inline constexpr std::uint8_t kFlagFar = 0x80;         // kept at the edge from farther away
+inline constexpr std::uint8_t kKindPlace = 0x18;       // neither bit: a dot that is never drawn
+inline constexpr std::uint8_t kKindEdge = 0x10;        // kept at the edge when its range is long
+inline constexpr std::uint32_t kPlateGrey = 0xFF404040;  // not available now: not drawn
+}  // namespace map_icon
 
 namespace widget {
 inline constexpr std::uint32_t kMargins = 0x30;  // float left, top, right, bottom

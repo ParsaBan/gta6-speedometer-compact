@@ -11,6 +11,7 @@
 #include "game/addresses.h"
 #include "game/gauge_render.h"
 #include "game/hookset.h"
+#include "game/map_icons.h"
 #include "game/minimap_driver.h"
 #include "game/player_vehicle.h"
 #include "game/ring_hud.h"
@@ -26,6 +27,7 @@ MinimapFn gOrigTick = nullptr;
 MinimapFn gOrigAltimeter = nullptr;
 std::atomic<int> gMarginRight{-1};
 std::atomic<int> gMarginBottom{-1};
+std::atomic<float> gIconOpacity{0.35f};
 std::optional<MinimapDriver> gDriver;  // the plain text, where the ring cannot be used
 std::optional<RingHud> gRing;
 RoadFns gRoad{};
@@ -38,6 +40,7 @@ void onMinimapTick(void* cm) {
   const std::uint64_t now = GetTickCount64();
   std::optional<float> mps = readPlayerVehicleSpeed(gBase);
   if (gRing) {
+    gRing->setIconOpacity(gIconOpacity.load(std::memory_order_relaxed));
     const float limit = mps ? readRoadLimitMps(gBase, gRoad) : 0;
     if (gRing->tick(addr, mps, limit, margins, now)) mps.reset();
   }
@@ -61,6 +64,8 @@ void modSetMargins(const Margins& m) {
   gMarginRight.store(m.right, std::memory_order_relaxed);
   gMarginBottom.store(m.bottom, std::memory_order_relaxed);
 }
+
+void modSetIconOpacity(float opacity) { gIconOpacity.store(opacity, std::memory_order_relaxed); }
 
 bool modStart(const ImageInfo& image, Style style, const Margins& margins) {
   gBase = image.base;
@@ -102,7 +107,11 @@ bool modStart(const ImageInfo& image, Style style, const Margins& margins) {
                           gameFn<void* (*)(void*, std::uint32_t)>(rva::kHeapEnter),
                           gameFn<void (*)(std::uintptr_t)>(rva::kHeapLeave),
                           gameFn<void* (*)(std::uint64_t, std::uint64_t)>(rva::kHeapAlloc),
-                          &gaugeRenderAdopt, &gaugeRenderSet, &gaugeRenderCount},
+                          &gaugeRenderAdopt, &gaugeRenderSet, &gaugeRenderCount,
+                          gameFn<void (*)(void*, std::uint8_t)>(rva::kSetOpacity),
+                          [](std::uintptr_t cm, std::array<float, 2> frame, std::uint64_t now) {
+                            return readMapIcons(gBase, cm, frame, now);
+                          }},
                   style == Style::ringWithLimitSign, [](const std::string& s) { logLine(s); });
   } else {
     logLine("shape widgets not as expected: using the plain text");

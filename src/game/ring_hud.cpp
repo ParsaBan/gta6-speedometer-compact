@@ -107,6 +107,11 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
     look.limitMph = s->sign.limitMph();
     look.signOut = s->sign.out();
   }
+  const float right = margins.right < 0 ? kDefaultMargin : static_cast<float>(margins.right);
+  const float bottom = margins.bottom < 0 ? kDefaultMargin : static_cast<float>(margins.bottom);
+  fade(*s, minimap, right, bottom, nowMs);
+  look.ringOpacity = s->ringFade.opacity();
+  look.signOpacity = s->signFade.opacity();
   if (s->sign.limitMph() != s->loggedLimit) {
     s->loggedLimit = s->sign.limitMph();
     say("road limit " + std::to_string(s->loggedLimit) + " mph");
@@ -130,8 +135,6 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
            s->shownMph > 99 ? gauge::kWideNumberPoints : gauge::kNumberPoints);
   setLabel(s->unit, "mph", gauge::kUnitPoints);
 
-  const float right = margins.right < 0 ? kDefaultMargin : static_cast<float>(margins.right);
-  const float bottom = margins.bottom < 0 ? kDefaultMargin : static_cast<float>(margins.bottom);
   place(s->ring, right, bottom);
   centre(s->number, right + gauge::kRadius, bottom + gauge::kRadius + gauge::kNumberRise);
   centre(s->unit, right + gauge::kRadius, bottom + gauge::kRadius - gauge::kUnitDrop);
@@ -227,6 +230,7 @@ void RingHud::bind(Slot& s, std::uintptr_t panel, const std::uintptr_t (&widgets
   for (Label* l : {&s.number, &s.unit}) readAt(l->widget + widget::kPointSize, l->points);
   s.shown = s.painted = false;
   s.shownMph = -1;
+  s.textOpacity = 0xFF;  // set it on the next tick
   s.unseenMs = 0;
   s.paintsBefore = fns_.paintCount();
 }
@@ -241,6 +245,23 @@ void RingHud::place(std::uintptr_t w, float right, float bottom) {
   writeAt(w + widget::kMargins, want);
   writeAt(w + widget::kHAlign, kCorner);
   fns_.invalidateLayout(ptr(w));
+}
+
+// Works out what lies under the ring and the sign, and fades each on its own.
+void RingHud::fade(Slot& s, std::uintptr_t minimap, float right, float bottom, std::uint64_t nowMs) {
+  const auto frame = sizeOf(s.panel);
+  std::span<const Icon> icons;
+  if (iconOpacity_ < 1 && frame[0] > 0 && frame[1] > 0) icons = fns_.icons(minimap, frame, nowMs);
+  const float x = frame[0] - right - gauge::kWidth, y = frame[1] - bottom - gauge::kHeight;
+  s.ringFade.update(nowMs, coversCircle(icons, x + gauge::kCentreX, y + gauge::kCentreY, gauge::kRadius),
+                    iconOpacity_);
+  s.signFade.update(nowMs, coversRect(icons, x, y, x + gauge::kSignWidth, y + gauge::kHeight),
+                    iconOpacity_);
+  const auto percent = static_cast<std::uint8_t>(std::lround(100 * s.ringFade.opacity()));
+  if (percent == s.textOpacity) return;
+  s.textOpacity = percent;
+  fns_.setOpacity(ptr(s.number.widget), percent);
+  fns_.setOpacity(ptr(s.unit.widget), static_cast<std::uint8_t>(percent * kUnitOpacity / 100));
 }
 
 void RingHud::setLabel(Label& l, const std::string& text, int points) {

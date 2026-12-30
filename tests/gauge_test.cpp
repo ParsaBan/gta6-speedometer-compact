@@ -73,10 +73,37 @@ TEST(Gauge, SignLetteringClearsTheRingAndThePlatesEdge) {
       for (const auto& c : p.commands) {
         const int k = c.op == 'Q' ? 2 : 0;
         EXPECT_GT(std::hypot(c.v[k] - gauge::kCentreX, c.v[k + 1] - gauge::kCentreY) - pad, gauge::kRadius) << limit;
-        EXPECT_GT(c.v[k] - pad, gauge::kCentreX - 93 + 1.5f) << limit;
+        EXPECT_GT(c.v[k] - pad, 3) << limit;  // the plate's outline
+        EXPECT_LT(c.v[k] + pad, gauge::kSignWidth - 3) << limit;
       }
     }
   }
+}
+
+TEST(Gauge, TheSignNeverTouchesTheRing) {
+  for (float out : {0.3f, 1.0f}) {
+    const auto d = gauge::draw({30, 45, out});
+    const auto paths = readDrawing(d);
+    ASSERT_FALSE(paths.empty());
+    const float pad = d.strokes[paths[0].stroke - 1].width / 40;  // the plate is painted first
+    for (const auto& c : paths[0].commands)
+      EXPECT_LE(c.v[c.op == 'Q' ? 2 : 0] + pad, gauge::kSignWidth + 0.01f);
+  }
+  EXPECT_GT(gauge::kCentreX - gauge::kRadius, gauge::kSignWidth);
+}
+
+TEST(Gauge, RingAndSignFadeSeparately) {
+  const auto alpha = [](std::uint32_t argb) { return argb >> 24; };
+  const auto solid = gauge::draw({30, 45, 1}), ring = gauge::draw({30, 45, 1, false, 0.5f, 1}),
+             sign = gauge::draw({30, 45, 1, false, 1, 0.5f});
+  ASSERT_EQ(solid.fills.size(), 2u);  // the plate, then the disc
+  EXPECT_EQ(ring.fills[0], solid.fills[0]);
+  EXPECT_NEAR(alpha(ring.fills[1]), alpha(solid.fills[1]) / 2.0, 1);
+  EXPECT_NEAR(alpha(sign.fills[0]), alpha(solid.fills[0]) / 2.0, 1);
+  EXPECT_EQ(sign.fills[1], solid.fills[1]);
+  EXPECT_TRUE(gauge::looksDifferent({30, 45, 1}, {30, 45, 1, false, 0.5f, 1}));
+  EXPECT_TRUE(gauge::looksDifferent({30, 45, 1}, {30, 45, 1, false, 1, 0.5f}));
+  EXPECT_FALSE(gauge::looksDifferent({30, 0, 0}, {30, 0, 0, false, 1, 0.5f}));  // no sign to fade
 }
 
 TEST(Gauge, StaysInsideItsBox) {

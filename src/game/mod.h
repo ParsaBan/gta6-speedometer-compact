@@ -10,3 +10,4 @@ bool modStart(const ImageInfo& image, Style style, const Margins& margins);
 
 // Safe from any thread, any time.
 void modSetMargins(const Margins& margins);
+void modSetIconOpacity(float opacity);  // 0..1 over a minimap icon

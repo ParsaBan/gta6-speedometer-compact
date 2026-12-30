@@ -21,6 +21,8 @@ struct Fake {
   std::deque<std::vector<std::uintptr_t>> lists;
   std::map<std::uintptr_t, std::string> text;
   std::map<std::uintptr_t, int> relaid;
+  std::map<std::uintptr_t, int> opacity;
+  std::vector<Icon> icons;
   gauge::Look look;
   std::uint32_t paints = 0;
   int heapDepth = 0;
@@ -50,7 +52,9 @@ RingFns fakeFns() {
           [](std::uint64_t, std::uint64_t n) -> void* { return g.lists.emplace_back(n / 8).data(); },
           [](std::uintptr_t) { return true; },
           [](const gauge::Look& l) { g.look = l; },
-          [] { return g.paints; }};
+          [] { return g.paints; },
+          [](void* w, std::uint8_t percent) { g.opacity[u(w)] = percent; },
+          [](std::uintptr_t, std::array<float, 2>, std::uint64_t) { return std::span<const Icon>(g.icons); }};
 }
 
 struct Minimap {
@@ -66,6 +70,7 @@ struct Minimap {
     put(at(frame), widget::kChildCapacity, 1u);
     put(at(frame), widget::kChildren, u(children.data()));
     put(at(frame), widget::kShown, std::uint8_t{1});
+    put(at(frame), widget::kSize, std::array{764.0f, 496.0f});
   }
   std::uintptr_t child(int i) const { return get<std::uintptr_t>(get<std::uintptr_t>(at(frame), widget::kChildren), i * 8); }
   std::uint32_t count() const { return get<std::uint32_t>(at(frame), widget::kChildCount); }
@@ -110,12 +115,12 @@ TEST_F(Ring, AddsItsWidgetsOnceAndCentresTheText) {
     EXPECT_EQ(get<std::uint32_t>(w, widget::kHAlign), kAlignRight);
     EXPECT_EQ(get<std::uint32_t>(w, widget::kVAlign), 2u);
   }
-  // Ring centre 144.5 from the frame's edges, in both directions.
-  EXPECT_EQ(get<float>(ring, widget::kMargins + 8) + gauge::kRadius, 144.5f);
-  EXPECT_EQ(get<float>(ring, widget::kMargins + 12) + gauge::kRadius, 144.5f);
+  // Ring centre 126.5 from the frame's edges, in both directions.
+  EXPECT_EQ(get<float>(ring, widget::kMargins + 8) + gauge::kRadius, 126.5f);
+  EXPECT_EQ(get<float>(ring, widget::kMargins + 12) + gauge::kRadius, 126.5f);
   const auto s = get<std::array<float, 2>>(number, widget::kSize);
-  EXPECT_NEAR(get<float>(number, widget::kMargins + 8) + s[0] / 2, 144.5, 0.01);
-  EXPECT_NEAR(get<float>(number, widget::kMargins + 12) + s[1] / 2, 144.5 + gauge::kNumberRise, 0.01);
+  EXPECT_NEAR(get<float>(number, widget::kMargins + 8) + s[0] / 2, 126.5, 0.01);
+  EXPECT_NEAR(get<float>(number, widget::kMargins + 12) + s[1] / 2, 126.5 + gauge::kNumberRise, 0.01);
   EXPECT_EQ(get<std::int16_t>(number, widget::kPointSize), gauge::kNumberPoints);
   EXPECT_EQ(get<std::int16_t>(unit, widget::kPointSize), gauge::kUnitPoints);
   // The game's own widgets are untouched.
@@ -163,7 +168,7 @@ TEST_F(Ring, ThreeDigitsShrink) {
   EXPECT_LT(get<std::int16_t>(m.child(2), widget::kPointSize), big);
 }
 
-TEST_F(Ring, LimitSignSlidesOutNearTheLimit) {
+TEST_F(Ring, LimitSignAppearsNearTheLimit) {
   Minimap m;
   run(m, 60, 39, 45);
   EXPECT_EQ(g.look.signOut, 0);
@@ -203,6 +208,42 @@ TEST_F(Ring, MarginsFromTheIniMoveEverything) {
   EXPECT_EQ(get<float>(m.child(1), widget::kMargins + 8), 193);
   EXPECT_NEAR(get<float>(m.child(2), widget::kMargins + 8) - number, 99.5, 0.01);
   EXPECT_EQ(get<float>(m.child(1), widget::kMargins + 12), 93.5f);
+}
+
+// The ring's centre is at (637.5, 369.5) in a 764 x 496 frame, the sign spans x 541.5 to 598.5.
+TEST_F(Ring, OnlyThePartOverAnIconFades) {
+  Minimap m;
+  run(m, 60, 44, 45);
+  EXPECT_EQ(g.look.ringOpacity, 1);
+  EXPECT_EQ(g.look.signOpacity, 1);
+  EXPECT_EQ(g.opacity[m.child(2)], 100);
+  EXPECT_EQ(g.opacity[m.child(3)], 82);
+
+  g.icons = {{684, 384, 21}};  // the ring's right side
+  run(m, 60, 44, 45);
+  EXPECT_FLOAT_EQ(g.look.ringOpacity, 0.35f);
+  EXPECT_EQ(g.look.signOpacity, 1);
+  EXPECT_EQ(g.opacity[m.child(2)], 35);
+  EXPECT_EQ(g.opacity[m.child(3)], 28);
+
+  g.icons = {{530, 370, 21}};  // the sign's left side
+  run(m, 60, 44, 45);
+  EXPECT_EQ(g.look.ringOpacity, 1);
+  EXPECT_FLOAT_EQ(g.look.signOpacity, 0.35f);
+  EXPECT_EQ(g.opacity[m.child(2)], 100);
+
+  g.icons = {{300, 200, 21}};
+  run(m, 60, 44, 45);
+  EXPECT_EQ(g.look.signOpacity, 1);
+}
+
+TEST_F(Ring, IconFadingCanBeSwitchedOff) {
+  Minimap m;
+  hud.setIconOpacity(1);
+  g.icons = {{637, 370, 21}};
+  run(m, 60, 30);
+  EXPECT_EQ(g.look.ringOpacity, 1);
+  EXPECT_EQ(g.opacity[m.child(2)], 100);
 }
 
 TEST_F(Ring, GivesUpWhenItNeverGetsPainted) {

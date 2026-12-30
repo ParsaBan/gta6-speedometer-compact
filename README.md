@@ -1,20 +1,41 @@
 # GTA 6 Speedometer
 
+> **This is a fork.** The original mod is
+> [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedometer) by UriFuentes, and
+> most of the work here is theirs. This version (`0.3.2-lmb1`) is based on their 0.3.2.
+
+## What is different from the original
+
+- **Smaller ring**, restyled and the same height as the speed limit sign.
+- **The sign has its own place** to the left of the ring and fades in there. In the original it slides
+  out from behind the ring.
+- **See-through over minimap icons.** The ring and the sign each fade while an icon is under them, so
+  the icon stays readable. This is worked out from the game's icon data and can sometimes be wrong; the
+  speedometer is then see-through, or solid, when it did not need to be.
+- **Two new settings,** `FadeOverIcons` and `IconOpacity`, which can be changed while you play.
+- **For developers:** MinHook and GoogleTest are pinned to exact commits, the build script finds any
+  Visual Studio 2022, and `tools/port-check.py` checks the mod against another game build.
+
+[docs/PORTING.md](docs/PORTING.md) has the details. For the original look, or ready-made downloads, use
+[the original mod](https://github.com/UriFuentes/gta6-speedometer).
+
+## The mod
+
 A speed ring in **mph** in the bottom right corner of the minimap while you drive. The bar turns pink
 when you go over the road's speed limit.
 
 There are two versions. Pick one:
 
-| Download | What you get |
+| File | What you get |
 | --- | --- |
-| `SpeedometerLimit.zip` | the speed ring, and a speed limit sign that slides out when you are within 5 mph of the limit or over it |
-| `Speedometer.zip` | the speed ring only |
+| `SpeedometerLimit.asi` | the speed ring, and a speed limit sign beside it that appears when you are within 5 mph of the limit or over it |
+| `Speedometer.asi` | the speed ring only |
 
 ## Install
 
 1. Close the game.
-2. Download one of the two zips from the [latest release](../../releases/latest) and open it.
-3. Copy the `.asi` file into your runner's `mods` folder:
+2. [Build the mod](#build-it-yourself). This fork has no ready-made download.
+3. Copy one of the two `.asi` files into your runner's `mods` folder:
 
    | Runner | Folder |
    | --- | --- |
@@ -33,7 +54,9 @@ Use only one of the two versions at a time.
 You need the Xbox Series X version of the game, build **1.0.2.1**. On any other build the mod does
 nothing.
 
-| Runner | Status |
+This fork has only been used in game with Larp More Better 0.8.1. The table is the original mod's.
+
+| Runner | Status of the original |
 | --- | --- |
 | Darner | Works. Version 0.3.0 was tested in game; later versions only change the start-up checks. |
 | Vodka Continued 1.1.4 | Made to work, both Native and Legacy. Checked against its source code, not tested in game yet. |
@@ -49,16 +72,21 @@ If nothing shows up, open `Speedometer\Speedometer.log` in the `mods` folder. It
 - The ring is full at 120 mph.
 - Off the road there is no speed limit, so there is no sign and the bar stays teal.
 
-## Move it
+## Move it, or change the fading
 
 The first run creates `Speedometer\Speedometer.ini` in the `mods` folder:
 
     [Speedometer]
     MarginRight=-1
     MarginBottom=-1
+    FadeOverIcons=1
+    IconOpacity=35
 
 `-1` is the normal place. Any other number is a distance from the minimap's edge in the game's UI
 units. Saving the file moves the speedometer while you play.
+
+`FadeOverIcons` turns the see-through effect over minimap icons on (`1`) or off (`0`). `IconOpacity` is
+how solid the ring or the sign stays over an icon, in percent.
 
 ## How it works
 
@@ -75,13 +103,18 @@ it expects.
 
 ## Build it yourself
 
-You need the Visual Studio 2022 Build Tools (C++) and CMake 3.28 or newer.
+You need Visual Studio 2022 or its Build Tools, with C++ and CMake. The first build downloads MinHook
+and GoogleTest from GitHub.
 
     powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Config Release
 
 The two `.asi` files end up in `build\Release`.
 
 ## Credits
+
+The original mod is [gta6-speedometer](https://github.com/UriFuentes/gta6-speedometer) by
+[UriFuentes](https://github.com/UriFuentes), under the MIT License. This fork keeps that
+[license](LICENSE).
 
 The idea of using the idle altimeter text, the player-vehicle pointer and the velocity offsets come
 from [nvianin/GTA-VI-Minimap-Speedometer](https://github.com/nvianin/GTA-VI-Minimap-Speedometer)

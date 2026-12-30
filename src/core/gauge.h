@@ -1,13 +1,14 @@
 #pragma once
 #include "core/shape_path.h"
 
-// The speed ring and the limit sign that slides out from behind it, in UI units, relative to
-// the top left of a kWidth x kHeight box with the ring at its right end.
+// The speed ring and, to its left, the limit sign, in UI units, relative to the top left of a
+// kWidth x kHeight box with the ring at its right end. Both are kHeight tall and never touch.
 namespace gauge {
 
-inline constexpr float kRadius = 51;      // the dark disc
-inline constexpr float kSignTravel = 66;  // sign centre: from the ring's to this far left
-inline constexpr float kWidth = 147;
+inline constexpr float kRadius = 33;      // the dark disc
+inline constexpr float kSignWidth = 57;   // with its outline
+inline constexpr float kGap = 6;          // between the two
+inline constexpr float kWidth = kSignWidth + kGap + 2 * kRadius;
 inline constexpr float kHeight = 2 * kRadius;
 inline constexpr float kCentreX = kWidth - kRadius;
 inline constexpr float kCentreY = kRadius;
@@ -15,17 +16,19 @@ inline constexpr float kFullMph = 120;  // the ring is full
 
 // The text over it: font sizes (a point is one UI unit) and how far the middle of each line is
 // from the ring's centre.
-inline constexpr int kNumberPoints = 40;
-inline constexpr int kWideNumberPoints = 32;  // three digits
-inline constexpr int kUnitPoints = 20;
-inline constexpr float kNumberRise = 7;
-inline constexpr float kUnitDrop = 22;
+inline constexpr int kNumberPoints = 26;
+inline constexpr int kWideNumberPoints = 21;  // three digits
+inline constexpr int kUnitPoints = 13;
+inline constexpr float kNumberRise = 4.5f;
+inline constexpr float kUnitDrop = 14.5f;
 
 struct Look {
   float mph = 0;
   int limitMph = 0;
-  float signOut = 0;  // 0 hidden behind the ring, 1 fully out
+  float signOut = 0;  // 0 not there, 1 fully there; in between it fades
   bool over = false;  // faster than the limit: the ring's bar turns pink
+  float ringOpacity = 1;  // lower while a minimap icon is underneath
+  float signOpacity = 1;
 
   bool operator==(const Look&) const = default;
 };

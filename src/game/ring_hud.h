@@ -3,8 +3,10 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 
+#include "core/cover.h"
 #include "core/gauge.h"
 #include "core/layout.h"
 #include "core/limit_sign.h"
@@ -24,6 +26,10 @@ struct RingFns {
   bool (*adopt)(std::uintptr_t shape);  // makes a shape widget paint the gauge
   void (*setLook)(const gauge::Look& look);
   std::uint32_t (*paintCount)();
+  void (*setOpacity)(void* widget, std::uint8_t percent);
+  // The icons on this minimap now, in units from its frame's top left. Kept until the next call.
+  std::span<const Icon> (*icons)(std::uintptr_t minimap, std::array<float, 2> frame,
+                                 std::uint64_t nowMs);
 };
 
 // Shows the speed ring in the minimap's bottom right corner with three widgets of its own: the
@@ -41,6 +47,9 @@ class RingHud {
   bool tick(std::uintptr_t minimap, std::optional<float> mps, float limitMps,
             const Margins& margins, std::uint64_t nowMs);
 
+  // How solid the ring and the sign are over a minimap icon, 0..1. 1 = no fading.
+  void setIconOpacity(float opacity) { iconOpacity_ = opacity; }
+
  private:
   struct Label {
     std::uintptr_t widget = 0;
@@ -53,6 +62,8 @@ class RingHud {
     std::uintptr_t ring = 0;
     Label number, unit;
     LimitSign sign;
+    Fade ringFade, signFade;
+    std::uint8_t textOpacity = 100;
     gauge::Look look;
     bool shown = false;
     std::uint8_t onScreen = 0;  // the ring's own "shown" flag, a tick ago
@@ -73,11 +84,13 @@ class RingHud {
   void setLabel(Label& l, const std::string& text, int points);
   void centre(const Label& l, float right, float bottom);
   void show(Slot& s, bool visible);
+  void fade(Slot& s, std::uintptr_t minimap, float right, float bottom, std::uint64_t nowMs);
   bool working(Slot& s, std::uint64_t nowMs);
   void say(const std::string& line) const { if (log_) log_(line); }
 
   RingFns fns_;
   bool withLimitSign_;
   LogFn log_;
+  float iconOpacity_ = 0.35f;
   std::array<Slot, 4> slots_{};
 };

@@ -7,24 +7,30 @@
 namespace gauge {
 namespace {
 
-constexpr std::uint32_t kDisc = 0x121016, kInk = 0xFF121016, kPlate = 0xFFF9F9F9;
+constexpr std::uint32_t kDisc = 0xE6121016, kInk = 0xFF121016, kPlate = 0xFFF9F9F9;
 constexpr std::uint32_t kTrack = 0xFF48444F, kTeal = 0xFF23E6CF, kPink = 0xFFFF5F98;
-constexpr float kRingRadius = 45, kRingWidth = 6, kFrom = 135, kSweep = 270;
-constexpr float kSignW = 54, kSignH = 63;
+constexpr float kRingRadius = 29, kRingWidth = 4, kFrom = 135, kSweep = 270;
+constexpr float kSignOutline = 3;
+constexpr float kSignW = kSignWidth - kSignOutline, kSignH = kHeight - kSignOutline;
 
-void sign(ShapePainter& p, int mph, float out) {
-  const float cx = kCentreX - kSignTravel * out;
+// The colour with its own opacity scaled by `by`.
+std::uint32_t faded(std::uint32_t argb, float by) {
+  const auto a = std::lround(static_cast<float>(argb >> 24) * std::clamp(by, 0.0f, 1.0f));
+  return static_cast<std::uint32_t>(a) << 24 | (argb & 0xFFFFFF);
+}
+
+void sign(ShapePainter& p, int mph, float opacity) {
+  const std::uint32_t plate = faded(kPlate, opacity), ink = faded(kInk, opacity);
+  constexpr float cx = kSignWidth / 2;
   const float top = kCentreY - kSignH / 2;
-  // The ring covers the sign's right end: centre the lettering in what is left of the plate.
-  const float textX = cx - 5.3f;
-  p.layer(kPlate, kInk, 3);
+  p.layer(plate, ink, kSignOutline);
   p.roundedRect(cx - kSignW / 2, top, kSignW, kSignH, 9);
-  p.layer(0, kInk, 2.1f);
-  p.text("Limit", textX, top + 10, 10.5f, 3.6f);
+  p.layer(0, ink, 2.1f);
+  p.text("Limit", cx, top + 10, 10.5f, 3.6f);
   const std::string digits = std::to_string(mph);
   const bool wide = digits.size() > 2;
-  p.layer(0, kInk, wide ? 3.2f : 4.4f);
-  p.text(digits, textX, top + (wide ? 32.5f : 31), wide ? 16.0f : 20.0f, wide ? 4.8f : 7);
+  p.layer(0, ink, wide ? 3.2f : 4.4f);
+  p.text(digits, cx, top + (wide ? 32.5f : 31), wide ? 16.0f : 20.0f, wide ? 4.8f : 7);
 }
 
 }  // namespace
@@ -32,23 +38,22 @@ void sign(ShapePainter& p, int mph, float out) {
 Drawing draw(const Look& look) {
   ShapePainter p;
   const float out = std::clamp(look.signOut, 0.0f, 1.0f);
-  if (out > 0 && look.limitMph > 0) sign(p, look.limitMph, out);
-  // See-through as designed, but solid while the sign is behind it.
-  const auto alpha = static_cast<std::uint32_t>(std::lround(255 * (0.9f + 0.1f * std::min(1.0f, out * 4))));
-  p.layer(alpha << 24 | kDisc);
+  if (out > 0 && look.limitMph > 0) sign(p, look.limitMph, out * look.signOpacity);
+  p.layer(faded(kDisc, look.ringOpacity));
   p.circle(kCentreX, kCentreY, kRadius);
-  p.layer(0, kTrack, kRingWidth);
+  p.layer(0, faded(kTrack, look.ringOpacity), kRingWidth);
   p.arc(kCentreX, kCentreY, kRingRadius, kRingRadius, kFrom, kFrom + kSweep);
   const float full = std::clamp(look.mph / kFullMph, 0.0f, 1.0f);
   if (full > 0.004f) {
-    p.layer(0, look.over ? kPink : kTeal, kRingWidth);
+    p.layer(0, faded(look.over ? kPink : kTeal, look.ringOpacity), kRingWidth);
     p.arc(kCentreX, kCentreY, kRingRadius, kRingRadius, kFrom, kFrom + kSweep * full);
   }
   return p.finish();
 }
 
 bool looksDifferent(const Look& a, const Look& b) {
-  if (a.signOut != b.signOut) return true;
+  if (a.signOut != b.signOut || a.ringOpacity != b.ringOpacity) return true;
+  if (b.signOut > 0 && a.signOpacity != b.signOpacity) return true;
   if (b.signOut > 0 && a.limitMph != b.limitMph) return true;
   if (a.over != b.over) return true;
   const float x = std::min(a.mph, kFullMph), y = std::min(b.mph, kFullMph);
