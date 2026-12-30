@@ -17,7 +17,7 @@ What I changed:
 
 ## Install
 
-Close the game and download the Windows or Linux zip from [releases](../../releases/latest).
+Download the Windows or Linux zip from [releases](../../releases/latest).
 
 Windows builds: put `SpeedometerLimit.asi` in your `mods` folder. You don't need VISE if your build
 loads `.asi` mods itself.
