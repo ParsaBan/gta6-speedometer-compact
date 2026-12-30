@@ -5,14 +5,17 @@
 #include "core/speed.h"
 
 // Posted limit from the road's own metres per second; nothing if it makes no sense. Limits are
-// whole fives in mph, so in km/h they are that sign converted (70 mph is 113), to the nearest ten with `round` (110).
+// whole fives in mph, so in km/h they are that sign converted (70 mph is 113), to the nearest ten
+// with `round` (110).
 std::optional<int> postedLimitFromMps(float mps, Units units, bool round = false);
 
 // Follows the road's limit. The sign is out within 5 mph (8 km/h) of it or above; `over` is above
-// it. Speeds and limits are the numbers on screen; start a new one when the units change.
+// it by more than `leeway`. With `always` the sign is out whenever there is a limit. Speeds and
+// limits are the numbers on screen; start a new one when the units change.
 class LimitSign {
  public:
-  void update(std::uint64_t nowMs, int speed, std::optional<int> limit, Units units);
+  void update(std::uint64_t nowMs, int speed, std::optional<int> limit, Units units,
+              int leeway = 0, bool always = false);
 
   float out() const;  // 0..1, eased
   int limit() const { return limit_; }  // the last one known; 0 none yet

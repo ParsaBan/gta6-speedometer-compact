@@ -69,7 +69,7 @@ const Glyph* glyph(char c) {
 void ShapePainter::op(std::uint8_t code) { d_.bytes.push_back(code); }
 
 void ShapePainter::coords(float x, float y) {
-  const float v[2]{x * kTwips, y * kTwips};
+  const float v[2]{x * scale_ * kTwips, y * scale_ * kTwips};
   std::uint8_t b[sizeof v];
   std::memcpy(b, v, sizeof v);
   d_.bytes.insert(d_.bytes.end(), std::begin(b), std::end(b));
@@ -83,7 +83,7 @@ void ShapePainter::layer(std::uint32_t fillArgb, std::uint32_t strokeArgb, float
     style_[0] = styleIndex(d_.fills.size());  // 1-based
   }
   if (strokeArgb && strokeWidth > 0) {
-    d_.strokes.push_back({strokeWidth * kTwips, strokeArgb});
+    d_.strokes.push_back({strokeWidth * scale_ * kTwips, strokeArgb});
     style_[2] = styleIndex(d_.strokes.size());
   }
   filled_ = fillArgb != 0;

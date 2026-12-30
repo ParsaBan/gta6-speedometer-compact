@@ -3,6 +3,7 @@
 
 #include "core/layout.h"
 #include "core/speed.h"
+#include "core/tuning.h"
 
 // Writes the commented default ini if there is none. One from an older version gets the settings
 // it is missing; what is already there is never changed.
@@ -15,6 +16,8 @@ Shown loadShown(const std::filesystem::path& ini);
 Units loadUnits(const std::filesystem::path& ini);
 // Off unless RoundLimits is on.
 bool loadRoundLimits(const std::filesystem::path& ini);
+// The rest, each at its default when missing or unreadable.
+Tuning loadTuning(const std::filesystem::path& ini);
 // IconOpacity as 0..1: how solid the speedometer is over a minimap icon. 1 (never
 // see-through) when FadeOverIcons is 0.
 float loadIconOpacity(const std::filesystem::path& ini);

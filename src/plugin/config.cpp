@@ -3,6 +3,8 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cwchar>
+#include <cwctype>
 #include <fstream>
 #include <string>
 #include <system_error>
@@ -18,9 +20,19 @@ std::wstring read(const std::filesystem::path& ini, const wchar_t* key) {
 
 void addMissing(const std::filesystem::path& ini) {
   constexpr std::pair<const wchar_t*, const wchar_t*> kNew[]{
-      {L"ShowSpeedometer", L"1"}, {L"ShowSpeedLimit", L"1"}, {L"Units", L"mph"}, {L"RoundLimits", L"0"}};
+      {L"ShowSpeedometer", L"1"}, {L"ShowSpeedLimit", L"1"}, {L"Units", L"mph"}, {L"RoundLimits", L"0"},
+      {L"AlwaysShowLimit", L"0"}, {L"LimitLeeway", L"0"}, {L"Size", L"100"},
+      {L"RingColor", L"23E6CF"}, {L"OverColor", L"FF5F98"}};
   for (const auto& [key, value] : kNew)
     if (read(ini, key).empty()) WritePrivateProfileStringW(L"Speedometer", key, value, ini.c_str());
+}
+
+// Six hex digits, as in 23E6CF, with or without a #.
+std::uint32_t readColour(const std::filesystem::path& ini, const wchar_t* key, std::uint32_t normal) {
+  std::wstring v = read(ini, key);
+  if (v.starts_with(L'#')) v.erase(0, 1);
+  if (v.size() != 6 || !std::ranges::all_of(v, [](wchar_t c) { return std::iswxdigit(c) != 0; })) return normal;
+  return 0xFF000000 | std::wcstoul(v.c_str(), nullptr, 16);
 }
 
 }  // namespace
@@ -42,6 +54,15 @@ void writeDefaultConfig(const std::filesystem::path& ini) {
        "Units=mph\r\n"
        "; 1 = limits in km/h to the nearest 10 (110 instead of 113), 0 = exact.\r\n"
        "RoundLimits=0\r\n"
+       "; 1 = keep the sign up whenever the road has a limit, 0 = only near the limit or over it.\r\n"
+       "AlwaysShowLimit=0\r\n"
+       "; How far over the limit you can go before the ring changes colour, 0 to 50.\r\n"
+       "LimitLeeway=0\r\n"
+       "; Size in percent, 50 to 200.\r\n"
+       "Size=100\r\n"
+       "; The ring's colour, and the one over the limit, as RRGGBB.\r\n"
+       "RingColor=23E6CF\r\n"
+       "OverColor=FF5F98\r\n"
        "; Distance from the right edge of the minimap.\r\n"
        "MarginRight=-1\r\n"
        "; Distance from the bottom edge of the minimap.\r\n"
@@ -77,6 +98,18 @@ Units loadUnits(const std::filesystem::path& ini) {
 
 bool loadRoundLimits(const std::filesystem::path& ini) {
   return GetPrivateProfileIntW(L"Speedometer", L"RoundLimits", 0, ini.c_str()) != 0;
+}
+
+Tuning loadTuning(const std::filesystem::path& ini) {
+  auto number = [&](const wchar_t* key, int normal, int least, int most) {
+    const int v = static_cast<int>(GetPrivateProfileIntW(L"Speedometer", key, normal, ini.c_str()));
+    return std::clamp(v, least, most);
+  };
+  return {.alwaysLimit = number(L"AlwaysShowLimit", 0, 0, 1) != 0,
+          .leeway = number(L"LimitLeeway", 0, 0, 50),
+          .size = static_cast<float>(number(L"Size", 100, 50, 200)) / 100,
+          .ring = readColour(ini, L"RingColor", kTeal),
+          .over = readColour(ini, L"OverColor", kPink)};
 }
 
 float loadIconOpacity(const std::filesystem::path& ini) {

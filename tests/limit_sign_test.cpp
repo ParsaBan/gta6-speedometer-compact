@@ -145,3 +145,26 @@ TEST(LimitSign, KmhLimitsCanBeRoundedToTens) {
     EXPECT_EQ(postedLimitFromMps(mph / 2.23694f, Units::mph, true), mph);  // never touches mph
   }
 }
+
+TEST(LimitSign, CanStayOutWheneverThereIsALimit) {
+  LimitSign s;
+  std::uint64_t t = 1000;
+  const auto go = [&](int ms, int speed, std::optional<int> limit) {
+    for (int i = 0; i < ms; i += 10) s.update(t += 10, speed, limit, Units::mph, 0, true);
+  };
+  go(500, 10, 45);
+  EXPECT_EQ(s.out(), 1);
+  go(3000, 0, 45);  // waiting at a light
+  EXPECT_EQ(s.out(), 1);
+  go(5000, 30, std::nullopt);  // off the road
+  EXPECT_EQ(s.out(), 0);
+}
+
+TEST(LimitSign, LeewayMovesTheColourNotTheSign) {
+  for (int mph = 1; mph < 90; ++mph) {
+    LimitSign s;
+    for (std::uint64_t t = 1000; t < 1500; t += 10) s.update(t, mph, 45, Units::mph, 5);
+    EXPECT_EQ(s.over(), mph > 50) << mph;
+    EXPECT_EQ(s.out(), mph >= 40 ? 1 : 0) << mph;
+  }
+}

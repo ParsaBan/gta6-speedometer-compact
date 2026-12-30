@@ -36,10 +36,12 @@ namespace {
 
 std::string gLog;
 std::map<std::uintptr_t, std::uintptr_t> gDetours;
-constexpr pengvin_config_id_t kOpacityId = 3, kKmhId = 4;
+std::vector<std::int64_t> gStored;  // each setting at its default; its id is its place, from 1
+pengvin_config_id_t store(std::int64_t v) { gStored.push_back(v); return static_cast<pengvin_config_id_t>(gStored.size()); }
 int gOriginalTicks = 0, gRefuseHook = -1;
 std::map<std::string, pengvin_config_bool_fn> gSetBool;
 std::map<std::string, pengvin_config_int_fn> gSetInt;
+std::map<std::string, pengvin_config_choice_fn> gSetChoice;
 
 // The loader's fault guard.
 thread_local sigjmp_buf* gGuard = nullptr;
@@ -73,20 +75,25 @@ pengvin_host_api_t makeHost(std::uintptr_t base) {
   h.log = [](std::uintptr_t, pengvin_log_level_t, pengvin_utf8_t m) {
     gLog.append(reinterpret_cast<const char*>(m.data), m.len).push_back('\n');
   };
-  h.config.register_int = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, std::int64_t,
+  h.config.register_int = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, std::int64_t normal,
                              std::int64_t, std::int64_t, std::int64_t, pengvin_config_int_fn f, std::uintptr_t) {
-    const std::string name(reinterpret_cast<const char*>(key.data), key.len);
-    gSetInt[name] = f;
-    return name == "icon_opacity" ? kOpacityId : pengvin_config_id_t{1};
+    gSetInt[std::string(reinterpret_cast<const char*>(key.data), key.len)] = f;
+    return store(normal);
   };
-  h.config.get_int = [](std::uintptr_t, pengvin_config_id_t id) -> std::int64_t { return id == kOpacityId ? 35 : -1; };
-  h.config.register_bool = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, bool,
-                              pengvin_config_bool_fn f, std::uintptr_t) -> pengvin_config_id_t {
-    const std::string name(reinterpret_cast<const char*>(key.data), key.len);
-    gSetBool[name] = f;
-    return name == "use_kmh" || name == "round_limits" ? kKmhId : pengvin_config_id_t{9};
+  h.config.register_bool = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, bool normal,
+                              pengvin_config_bool_fn f, std::uintptr_t) {
+    gSetBool[std::string(reinterpret_cast<const char*>(key.data), key.len)] = f;
+    return store(normal);
   };
-  h.config.get_bool = [](std::uintptr_t, pengvin_config_id_t id) { return id != kKmhId; };
+  h.config.register_choice = [](std::uintptr_t, pengvin_utf8_t key, pengvin_utf8_t, pengvin_utf8_t, const pengvin_utf8_t*,
+                                std::size_t n, std::uint32_t normal, pengvin_config_choice_fn f, std::uintptr_t) {
+    CHECK(normal < n);
+    gSetChoice[std::string(reinterpret_cast<const char*>(key.data), key.len)] = f;
+    return store(normal);
+  };
+  h.config.get_int = [](std::uintptr_t, pengvin_config_id_t id) { return gStored.at(id - 1); };
+  h.config.get_bool = [](std::uintptr_t, pengvin_config_id_t id) { return gStored.at(id - 1) != 0; };
+  h.config.get_choice = [](std::uintptr_t, pengvin_config_id_t id) { return static_cast<std::uint32_t>(gStored.at(id - 1)); };
   h.memory_ext.run_guarded = guarded;
   h.hooks.install_detour = [](std::uintptr_t, std::uintptr_t at, const std::uint8_t* want, std::size_t n,
                               std::uintptr_t to, std::uintptr_t* original) {
@@ -331,18 +338,44 @@ int main(int argc, char** argv) {
   CHECK(visible(1) && visible(2) && visible(3) && fills() == 2);
   std::puts("ok: speedometer and speed limit on and off");
 
-  gSetBool.at("use_kmh")(0, kKmhId, true);
+  gSetBool.at("use_kmh")(0, 1, true);
   tick(cm);
   CHECK(gTexts[kids[2]] == "80" && gTexts[kids[3]] == "km/h");
   CHECK(gLog.find("road limit 72 km/h") != std::string::npos);
-  gSetBool.at("round_limits")(0, kKmhId, true);
+  gSetBool.at("round_limits")(0, 1, true);
   tick(cm);
   CHECK(gLog.find("road limit 70 km/h") != std::string::npos);
-  gSetBool.at("round_limits")(0, kKmhId, false);
-  gSetBool.at("use_kmh")(0, kKmhId, false);
+  gSetBool.at("round_limits")(0, 1, false);
+  gSetBool.at("use_kmh")(0, 1, false);
   tick(cm);
   CHECK(gTexts[kids[2]] == "50" && gTexts[kids[3]] == "mph");
   std::puts("ok: km/h, rounded limits, and back");
+
+  // The last stroke painted is the bar. The car does 50 on a 45 road.
+  const auto bar = [&] {
+    paint();
+    const auto n = at<std::uint64_t>(gPath, 0x38);
+    return at<std::uint32_t>(at<void*>(gPath, 0x30), (n - 1) * 0x28 + 0x10);
+  };
+  run(100);
+  CHECK(bar() == 0xFFFF5F98);
+  gSetChoice.at("over_color")(0, 1, 5);
+  tick(cm);
+  CHECK(bar() == 0xFFFF9F2E);
+  gSetInt.at("limit_leeway")(0, 1, 5);
+  gSetChoice.at("ring_color")(0, 1, 2);
+  run(500);
+  CHECK(bar() == 0xFF4AA8FF);
+  gSetInt.at("size")(0, 1, 150);
+  tick(cm);
+  CHECK(at<float>(kids[1], widget::kFixedSize) == 129 * 1.5f && at<std::int16_t>(kids[2], widget::kPointSize) == 39);
+  at<float>(body, 0x80) = 4.4704f;  // 10 mph
+  run(1200);
+  CHECK(fills() == 1);
+  gSetBool.at("always_show_limit")(0, 1, true);
+  run(400);
+  CHECK(fills() == 2);
+  std::puts("ok: colors, leeway, size and always-on sign");
 
   // Bad memory anywhere is survived.
   standIn(rva::kVehicleRoute, p(&badRoute));

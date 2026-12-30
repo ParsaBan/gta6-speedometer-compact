@@ -385,3 +385,44 @@ TEST_F(Ring, RoundedLimitsMoveTheSignAndThePinkBarTogether) {
   run(m, 60, 70, 70);
   EXPECT_EQ(g.look.limit, 70);
 }
+
+TEST_F(Ring, SizeChangesWhileDriving) {
+  Minimap m;
+  run(m, 60, 57, 70);
+  hud.setTuning({.size = 1.5f});
+  run(m, 60, 57, 70);
+  const auto ring = m.child(1), number = m.child(2), unit = m.child(3);
+  EXPECT_EQ(get<float>(ring, widget::kFixedSize), gauge::kWidth * 1.5f);
+  EXPECT_EQ(get<float>(ring, widget::kFixedSize + 4), gauge::kHeight * 1.5f);
+  EXPECT_EQ(get<float>(ring, widget::kMargins + 8), 93.5f);  // the corner stays put
+  EXPECT_EQ(g.look.size, 1.5f);
+  EXPECT_EQ(get<std::int16_t>(number, widget::kPointSize), 39);
+  EXPECT_EQ(get<std::int16_t>(unit, widget::kPointSize), 20);
+  const auto s = get<std::array<float, 2>>(number, widget::kSize);
+  EXPECT_NEAR(get<float>(number, widget::kMargins + 8) + s[0] / 2, 93.5 + 1.5 * gauge::kRadius, 0.01);
+  const auto relaid = g.relaid;
+  run(m, 60, 57, 70);
+  EXPECT_EQ(g.relaid, relaid);
+  // Its bigger self covers an icon the normal one does not reach.
+  g.icons = {{764 - 93.5f - 49.5f, 496 - 93.5f - 90, 5}};
+  run(m, 60, 57, 70);
+  EXPECT_FLOAT_EQ(g.look.ringOpacity, 0.35f);
+  hud.setTuning({});
+  run(m, 60, 57, 70);
+  EXPECT_EQ(g.look.ringOpacity, 1);
+  EXPECT_EQ(get<float>(ring, widget::kFixedSize), gauge::kWidth);
+  EXPECT_EQ(get<std::int16_t>(number, widget::kPointSize), gauge::kNumberPoints);
+}
+
+TEST_F(Ring, AlwaysOnSignLeewayAndColours) {
+  Minimap m;
+  hud.setTuning({.alwaysLimit = true, .leeway = 5, .ring = 0xFF112233, .over = 0xFF445566});
+  run(m, 60, 20, 45);
+  EXPECT_EQ(g.look.signOut, 1);
+  EXPECT_EQ(g.look.ringArgb, 0xFF112233u);
+  EXPECT_EQ(g.look.overArgb, 0xFF445566u);
+  run(m, 60, 50, 45);
+  EXPECT_FALSE(g.look.over);
+  run(m, 60, 51, 45);
+  EXPECT_TRUE(g.look.over);
+}

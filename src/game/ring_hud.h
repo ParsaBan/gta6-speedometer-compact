@@ -11,6 +11,7 @@
 #include "core/layout.h"
 #include "core/limit_sign.h"
 #include "core/speed.h"
+#include "core/tuning.h"
 #include "game/abi.h"
 
 // The game's own functions the ring needs. Plain pointers so tests can stand in for them.
@@ -55,6 +56,8 @@ class RingHud {
   // Which of the two to show. The sign takes the ring's place when it is alone.
   void setShown(const Shown& shown) { shown_ = shown; }
 
+  void setTuning(const Tuning& tuning) { tuning_ = tuning; }
+
   // `roundLimits`: limits in km/h to the nearest ten, for the sign and the pink bar alike.
   void setUnits(Units units, bool roundLimits = false) { units_ = units, roundLimits_ = roundLimits; }
 
@@ -91,6 +94,7 @@ class RingHud {
   Slot* slotFor(std::uintptr_t minimap, bool create);
   bool attach(Slot& s, std::uintptr_t panel, std::uintptr_t gameText);
   void bind(Slot& s, std::uintptr_t panel, const std::uintptr_t (&widgets)[3]);
+  void resize(std::uintptr_t ring);
   void place(std::uintptr_t widget, float right, float bottom);
   void setLabel(Label& l, const std::string& text, int points);
   void centre(const Label& l, float right, float bottom);
@@ -104,6 +108,7 @@ class RingHud {
   LogFn log_;
   float iconOpacity_ = 0.35f;
   Shown shown_;
+  Tuning tuning_;
   Units units_ = Units::mph;
   bool roundLimits_ = false;
   std::array<Slot, 4> slots_{};

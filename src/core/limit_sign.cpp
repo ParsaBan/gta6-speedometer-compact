@@ -13,7 +13,7 @@ std::optional<int> postedLimitFromMps(float mps, Units units, bool round) {
 }
 
 void LimitSign::update(std::uint64_t nowMs, int speed, std::optional<int> limit,
-                       Units units) {
+                       Units units, int leeway, bool always) {
   const std::uint64_t dt = lastMs_ ? std::min<std::uint64_t>(nowMs - lastMs_, 100) : 0;
   lastMs_ = nowMs;
 
@@ -30,12 +30,12 @@ void LimitSign::update(std::uint64_t nowMs, int speed, std::optional<int> limit,
     known_ = false;
   }
 
-  const bool faster = known_ && speed > limit_;
+  const bool faster = known_ && speed > limit_ + leeway;
   if (faster) overMs_ = nowMs;
   over_ = faster || (known_ && over_ && nowMs - overMs_ < kOverHoldMs);
 
   const int near = units == Units::kmh ? kNearKmh : kNearMph;
-  const bool wanted = known_ && speed > 0 && speed >= limit_ - near;
+  const bool wanted = known_ && (always || (speed > 0 && speed >= limit_ - near));
   if (wanted) wantedMs_ = nowMs;
   shown_ = wanted || (shown_ && nowMs - wantedMs_ < kHoldMs);
 

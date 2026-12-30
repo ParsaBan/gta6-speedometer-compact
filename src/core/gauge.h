@@ -1,7 +1,8 @@
 #pragma once
 #include "core/shape_path.h"
+#include "core/tuning.h"
 
-// The speed ring and, to its left, the limit sign, in UI units, relative to the top left of a
+// The speed ring and, to its left, the limit sign, in UI units at normal size, relative to the top left of a
 // kWidth x kHeight box with the ring at its right end. Both are kHeight tall and never touch.
 namespace gauge {
 
@@ -32,6 +33,8 @@ struct Look {
   float ringOpacity = 1;  // lower while a minimap icon is underneath
   float signOpacity = 1;
   bool ring = true;  // false: the sign alone, in the ring's place
+  float size = 1;
+  std::uint32_t ringArgb = kTeal, overArgb = kPink;
 
   bool operator==(const Look&) const = default;
 };

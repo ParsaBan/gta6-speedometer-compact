@@ -8,7 +8,7 @@ namespace gauge {
 namespace {
 
 constexpr std::uint32_t kDisc = 0xE6121016, kInk = 0xFF121016, kPlate = 0xFFF9F9F9;
-constexpr std::uint32_t kTrack = 0xFF48444F, kTeal = 0xFF23E6CF, kPink = 0xFFFF5F98;
+constexpr std::uint32_t kTrack = 0xFF48444F;
 constexpr float kRingRadius = 29, kRingWidth = 4, kFrom = 135, kSweep = 270;
 constexpr float kSignOutline = 3;
 constexpr float kSignW = kSignWidth - kSignOutline, kSignH = kHeight - kSignOutline;
@@ -36,7 +36,7 @@ void sign(ShapePainter& p, int limit, float opacity, float left) {
 }  // namespace
 
 Drawing draw(const Look& look) {
-  ShapePainter p;
+  ShapePainter p(look.size);
   const float out = std::clamp(look.signOut, 0.0f, 1.0f);
   const bool withSign = out > 0 && look.limit > 0;
   if (withSign) sign(p, look.limit, out * look.signOpacity, look.ring ? 0 : kSignAloneX);
@@ -53,18 +53,19 @@ Drawing draw(const Look& look) {
   p.arc(kCentreX, kCentreY, kRingRadius, kRingRadius, kFrom, kFrom + kSweep);
   const float full = std::clamp(look.mph / kFullMph, 0.0f, 1.0f);
   if (full > 0.004f) {
-    p.layer(0, faded(look.over ? kPink : kTeal, look.ringOpacity), kRingWidth);
+    p.layer(0, faded(look.over ? look.overArgb : look.ringArgb, look.ringOpacity), kRingWidth);
     p.arc(kCentreX, kCentreY, kRingRadius, kRingRadius, kFrom, kFrom + kSweep * full);
   }
   return p.finish();
 }
 
 bool looksDifferent(const Look& a, const Look& b) {
-  if (a.signOut != b.signOut || a.ring != b.ring) return true;
+  if (a.signOut != b.signOut || a.ring != b.ring || a.size != b.size) return true;
   if (b.signOut > 0 && a.signOpacity != b.signOpacity) return true;
   if (b.signOut > 0 && a.limit != b.limit) return true;
   if (!b.ring) return false;
   if (a.over != b.over || a.ringOpacity != b.ringOpacity) return true;
+  if (a.ringArgb != b.ringArgb || a.overArgb != b.overArgb) return true;
   const float x = std::min(a.mph, kFullMph), y = std::min(b.mph, kFullMph);
   return std::abs(x - y) >= 0.25f || (y == 0) != (x == 0);
 }

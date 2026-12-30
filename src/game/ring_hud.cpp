@@ -108,8 +108,10 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
     s->loggedLimit = 0;
   }
   const int speed = speedFromMps(*mps, s->units);
-  gauge::Look look{.mph = *mps * 2.2369363f, .ring = shown_.speedometer};
-  s->sign.update(nowMs, speed, postedLimitFromMps(limitMps, s->units, s->roundLimits), s->units);
+  gauge::Look look{.mph = *mps * 2.2369363f, .ring = shown_.speedometer, .size = tuning_.size,
+                   .ringArgb = tuning_.ring, .overArgb = tuning_.over};
+  s->sign.update(nowMs, speed, postedLimitFromMps(limitMps, s->units, s->roundLimits), s->units,
+                 tuning_.leeway, tuning_.alwaysLimit);
   look.over = s->sign.over();
   if (withSign) {
     look.limit = s->sign.limit();
@@ -139,13 +141,16 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
     s->shownSpeed = speed;
     s->textMs = nowMs;
   }
+  const float k = tuning_.size;
+  const auto points = [k](int normal) { return static_cast<int>(std::lround(normal * k)); };
   setLabel(s->number, std::to_string(s->shownSpeed),
-           s->shownSpeed > 99 ? gauge::kWideNumberPoints : gauge::kNumberPoints);
-  setLabel(s->unit, unitText(s->units), gauge::kUnitPoints);
+           points(s->shownSpeed > 99 ? gauge::kWideNumberPoints : gauge::kNumberPoints));
+  setLabel(s->unit, unitText(s->units), points(gauge::kUnitPoints));
 
+  resize(s->ring);
   place(s->ring, right, bottom);
-  centre(s->number, right + gauge::kRadius, bottom + gauge::kRadius + gauge::kNumberRise);
-  centre(s->unit, right + gauge::kRadius, bottom + gauge::kRadius - gauge::kUnitDrop);
+  centre(s->number, right + k * gauge::kRadius, bottom + k * (gauge::kRadius + gauge::kNumberRise));
+  centre(s->unit, right + k * gauge::kRadius, bottom + k * (gauge::kRadius - gauge::kUnitDrop));
 
   if (first) {
     s->lastMs = nowMs;
@@ -245,6 +250,14 @@ void RingHud::bind(Slot& s, std::uintptr_t panel, const std::uintptr_t (&widgets
   s.paintsBefore = fns_.paintCount();
 }
 
+void RingHud::resize(std::uintptr_t ring) {
+  const std::array want{gauge::kWidth * tuning_.size, gauge::kHeight * tuning_.size};
+  std::array<float, 2> now{};
+  if (!readAt(ring + widget::kFixedSize, now) || now == want) return;
+  writeAt(ring + widget::kFixedSize, want);
+  fns_.invalidateLayout(ptr(ring));
+}
+
 void RingHud::place(std::uintptr_t w, float right, float bottom) {
   const std::array<float, 4> want{0, 0, right, bottom};
   constexpr std::array<std::uint32_t, 2> kCorner{kAlignRight, kAlignRight};
@@ -262,11 +275,12 @@ void RingHud::fade(Slot& s, std::uintptr_t minimap, float right, float bottom, s
   const auto frame = sizeOf(s.panel);
   std::span<const Icon> icons;
   if (iconOpacity_ < 1 && frame[0] > 0 && frame[1] > 0) icons = fns_.icons(minimap, frame, nowMs);
-  const float x = frame[0] - right - gauge::kWidth, y = frame[1] - bottom - gauge::kHeight;
-  s.ringFade.update(nowMs, coversCircle(icons, x + gauge::kCentreX, y + gauge::kCentreY, gauge::kRadius),
+  const float k = tuning_.size, height = k * gauge::kHeight;
+  const float x = frame[0] - right - k * gauge::kWidth, y = frame[1] - bottom - height;
+  s.ringFade.update(nowMs, coversCircle(icons, x + k * gauge::kCentreX, y + k * gauge::kCentreY, k * gauge::kRadius),
                     iconOpacity_);
-  const float signX = shown_.speedometer ? x : x + gauge::kSignAloneX;
-  s.signFade.update(nowMs, coversRect(icons, signX, y, signX + gauge::kSignWidth, y + gauge::kHeight),
+  const float signX = shown_.speedometer ? x : x + k * gauge::kSignAloneX;
+  s.signFade.update(nowMs, coversRect(icons, signX, y, signX + k * gauge::kSignWidth, y + height),
                     iconOpacity_);
   const auto percent = static_cast<std::uint8_t>(std::lround(100 * s.ringFade.opacity()));
   if (percent == s.textOpacity) return;

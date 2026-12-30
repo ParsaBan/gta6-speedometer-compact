@@ -160,3 +160,30 @@ TEST(Gauge, TheSignAloneTakesTheRingsPlace) {
   EXPECT_FALSE(gauge::looksDifferent({.mph = 20, .ring = false}, {.mph = 80, .over = true, .ring = false}));
   EXPECT_TRUE(gauge::looksDifferent({.mph = 20}, {.mph = 20, .ring = false}));
 }
+
+TEST(Gauge, SizeScalesEverythingAndColoursAreYours) {
+  const gauge::Look look{.mph = 80, .limit = 70, .signOut = 1, .over = true};
+  const auto normal = gauge::draw(look);
+  for (float size : {0.5f, 1.5f, 2.0f}) {
+    gauge::Look other = look;
+    other.size = size;
+    const auto d = gauge::draw(other);
+    const auto a = readDrawing(normal), b = readDrawing(d);
+    ASSERT_EQ(a.size(), b.size());
+    for (std::size_t i = 0; i < a.size(); ++i) {
+      ASSERT_EQ(a[i].commands.size(), b[i].commands.size());
+      for (std::size_t j = 0; j < a[i].commands.size(); ++j)
+        for (int k = 0; k < (a[i].commands[j].op == 'Q' ? 4 : 2); ++k)
+          EXPECT_NEAR(a[i].commands[j].v[k] * size, b[i].commands[j].v[k], 0.01);
+    }
+    for (std::size_t i = 0; i < d.strokes.size(); ++i)
+      EXPECT_NEAR(normal.strokes[i].width * size, d.strokes[i].width, 0.01);
+    EXPECT_TRUE(gauge::looksDifferent(look, other));
+  }
+  gauge::Look mine = look;
+  mine.ringArgb = 0xFF112233, mine.overArgb = 0xFF445566;
+  EXPECT_EQ(gauge::draw(mine).strokes.back().argb, 0xFF445566);
+  EXPECT_TRUE(gauge::looksDifferent(look, mine));
+  mine.over = false;
+  EXPECT_EQ(gauge::draw(mine).strokes.back().argb, 0xFF112233);
+}

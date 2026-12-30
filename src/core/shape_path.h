@@ -20,6 +20,9 @@ struct Drawing {
 
 class ShapePainter {
  public:
+  // `scale`: how much bigger than its coordinates everything comes out.
+  explicit ShapePainter(float scale = 1) : scale_(scale) {}
+
   // Starts a layer over everything drawn so far. Colours are ARGB; 0 = none.
   void layer(std::uint32_t fillArgb, std::uint32_t strokeArgb = 0, float strokeWidth = 0);
 
@@ -42,6 +45,7 @@ class ShapePainter {
   void coords(float x, float y);
 
   Drawing d_;
+  float scale_;
   std::uint8_t style_[3]{};
   bool filled_ = false;
   bool newLayer_ = false;

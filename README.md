@@ -12,7 +12,7 @@ What I changed:
 - The sign sits to the left of the ring and fades in. It used to slide out from behind it.
 - The ring and sign go see-through when a map icon is under them. It guesses wrong now and then.
 - You can turn off the speedometer or the speed limit sign and keep just the other.
-- Settings for the see-through effect.
+- Settings for the see-through effect, size, colors, and when the sign and the color change show up.
 - mph or km/h from one setting, with the same download. The original has it too.
 - A Linux version.
 
@@ -30,12 +30,18 @@ nobody has tried it in the game yet, so let me know how it goes.
 ## Settings
 
 On Windows they're in `mods\Speedometer\Speedometer.ini`, created on first run, and you can edit it
-while playing. On Linux they're in the pause menu under Mods.
+while playing. On Linux they're in the pause menu under Mods, with a list of colors
+to pick from.
 
     Units=mph           kmh for km/h, changes the speed and the limit
     RoundLimits=0       1 to round km/h limits to the nearest 10
     ShowSpeedometer=1   0 to hide the ring
     ShowSpeedLimit=1    0 to hide the sign
+    AlwaysShowLimit=0   1 to keep the sign up, not just near the limit
+    LimitLeeway=0       how far over the limit before the ring changes color
+    Size=100            percent, 50 to 200
+    RingColor=23E6CF    any RRGGBB color
+    OverColor=FF5F98    the color over the limit
     MarginRight=-1      distance from the minimap's edge, -1 for the default
     MarginBottom=-1
     FadeOverIcons=1     0 to keep it solid
@@ -47,8 +53,8 @@ ini and yours are kept.
 Limits come from the game, which stores one for each road. In km/h they're converted exactly, so 70 mph
 shows as 113. With `RoundLimits=1` it shows as 110, and the ring turns pink above 110.
 
-The sign shows up within 5 mph (8 km/h) of the limit, and the ring turns pink above it. If nothing shows up in
-a car, check the log: `mods\Speedometer\Speedometer.log`, or `mods/.pengvin/logs/speedometer.log`.
+Normally the sign shows up within 5 mph (8 km/h) of the limit, and the ring turns pink above it. If
+nothing shows up in a car, check the log: `mods\Speedometer\Speedometer.log`, or `mods/.pengvin/logs/speedometer.log`.
 
 ## Building
 

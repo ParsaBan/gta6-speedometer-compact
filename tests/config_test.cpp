@@ -115,3 +115,20 @@ TEST(Config, LimitsAreOnlyRoundedWhenAsked) {
   std::ofstream(ini) << "[Speedometer]\nRoundLimits=1\n";
   EXPECT_TRUE(loadRoundLimits(ini));
 }
+
+TEST(Config, TuningDefaultsClampsAndReadsColours) {
+  TempDir t;
+  const auto ini = t.dir / "Speedometer.ini";
+  EXPECT_EQ(loadTuning(ini), Tuning{});
+  writeDefaultConfig(ini);
+  EXPECT_EQ(loadTuning(ini), Tuning{});  // the file spells out the same defaults
+  std::ofstream(ini) << "[Speedometer]\nUnits=kmh\n";
+  writeDefaultConfig(ini);
+  EXPECT_EQ(loadTuning(ini), Tuning{});
+  std::ofstream(ini) << "[Speedometer]\nAlwaysShowLimit=1\nLimitLeeway=5\nSize=150\nRingColor=#4aa8ff\nOverColor=FF9F2E\n";
+  EXPECT_EQ(loadTuning(ini), (Tuning{true, 5, 1.5f, 0xFF4AA8FF, 0xFFFF9F2E}));
+  std::ofstream(ini) << "[Speedometer]\nLimitLeeway=-3\nSize=9000\nRingColor=blue\nOverColor=12345\n";
+  EXPECT_EQ(loadTuning(ini), (Tuning{false, 0, 2.0f, kTeal, kPink}));
+  std::ofstream(ini) << "[Speedometer]\nLimitLeeway=900\nSize=1\n";
+  EXPECT_EQ(loadTuning(ini), (Tuning{false, 50, 0.5f, kTeal, kPink}));
+}
