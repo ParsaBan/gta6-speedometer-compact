@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <limits>
 
 #include "core/limit_sign.h"
@@ -129,4 +130,18 @@ TEST(LimitSign, IgnoresAPassingRoadButTakesTheNextOne) {
   EXPECT_EQ(r.s.limit(), 45);
   r.go(500, 50, 55);
   EXPECT_EQ(r.s.limit(), 55);
+}
+
+TEST(LimitSign, KmhLimitsCanBeRoundedToTens) {
+  const auto rounded = [](int mph) { return postedLimitFromMps(mph / 2.23694f, Units::kmh, true).value_or(-1); };
+  EXPECT_EQ(rounded(5), 10);
+  EXPECT_EQ(rounded(35), 60);
+  EXPECT_EQ(rounded(45), 70);
+  EXPECT_EQ(rounded(65), 100);
+  EXPECT_EQ(rounded(70), 110);
+  for (int mph = 5; mph <= 120; mph += 5) {
+    EXPECT_EQ(rounded(mph) % 10, 0) << mph;
+    EXPECT_LE(std::abs(rounded(mph) - mph * 1.609344f), 5.0f) << mph;
+    EXPECT_EQ(postedLimitFromMps(mph / 2.23694f, Units::mph, true), mph);  // never touches mph
+  }
 }

@@ -33,6 +33,7 @@ On Windows they're in `mods\Speedometer\Speedometer.ini`, created on first run, 
 while playing. On Linux they're in the pause menu under Mods.
 
     Units=mph           kmh for km/h, changes the speed and the limit
+    RoundLimits=0       1 to round km/h limits to the nearest 10
     ShowSpeedometer=1   0 to hide the ring
     ShowSpeedLimit=1    0 to hide the sign
     MarginRight=-1      distance from the minimap's edge, -1 for the default
@@ -43,7 +44,8 @@ while playing. On Linux they're in the pause menu under Mods.
 With the ring off, the sign moves into its place. If you're updating, new settings are added to your
 ini and yours are kept.
 
-Limits are converted exactly, so 70 mph shows as 113 km/h.
+Limits come from the game, which stores one for each road. In km/h they're converted exactly, so 70 mph
+shows as 113. With `RoundLimits=1` it shows as 110, and the ring turns pink above 110.
 
 The sign shows up within 5 mph (8 km/h) of the limit, and the ring turns pink above it. If nothing shows up in
 a car, check the log: `mods\Speedometer\Speedometer.log`, or `mods/.pengvin/logs/speedometer.log`.

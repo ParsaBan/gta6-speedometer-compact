@@ -16,4 +16,5 @@ void modStop();
 void modSetMargins(const Margins& margins);
 void modSetShown(const Shown& shown);
 void modSetUnits(Units units);
+void modSetRoundLimits(bool on);  // limits in km/h to the nearest ten
 void modSetIconOpacity(float opacity);  // 0..1 over a minimap icon

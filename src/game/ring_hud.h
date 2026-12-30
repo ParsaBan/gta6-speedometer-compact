@@ -55,7 +55,8 @@ class RingHud {
   // Which of the two to show. The sign takes the ring's place when it is alone.
   void setShown(const Shown& shown) { shown_ = shown; }
 
-  void setUnits(Units units) { units_ = units; }
+  // `roundLimits`: limits in km/h to the nearest ten, for the sign and the pink bar alike.
+  void setUnits(Units units, bool roundLimits = false) { units_ = units, roundLimits_ = roundLimits; }
 
  private:
   struct Label {
@@ -70,6 +71,7 @@ class RingHud {
     Label number, unit;
     LimitSign sign;
     Units units = Units::mph;
+    bool roundLimits = false;
     Fade ringFade, signFade;
     std::uint8_t textOpacity = 100;
     gauge::Look look;
@@ -103,5 +105,6 @@ class RingHud {
   float iconOpacity_ = 0.35f;
   Shown shown_;
   Units units_ = Units::mph;
+  bool roundLimits_ = false;
   std::array<Slot, 4> slots_{};
 };

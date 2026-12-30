@@ -11,11 +11,12 @@ namespace {
 
 // The settings, shown in the loader's own menu. It stores them and calls back on a change.
 std::atomic<std::int64_t> gRight{-1}, gBottom{-1}, gOpacity{35};
-std::atomic<bool> gFade{true}, gSpeedometer{true}, gSpeedLimit{true}, gKmh{false};
+std::atomic<bool> gFade{true}, gSpeedometer{true}, gSpeedLimit{true}, gKmh{false}, gRound{false};
 
 void apply() {
   modSetShown({gSpeedometer, gSpeedLimit});
   modSetUnits(gKmh ? Units::kmh : Units::mph);
+  modSetRoundLimits(gRound);
   modSetMargins({static_cast<int>(gRight.load()), static_cast<int>(gBottom.load())});
   modSetIconOpacity(gFade ? static_cast<float>(gOpacity.load()) / 100 : 1.0f);
 }
@@ -52,6 +53,8 @@ void addSettings(const pengvin_config_api_t& c) {
                        PENGVIN_UTF8_LIT("The sign that appears near the road's limit."));
   addBool<gKmh>(c, PENGVIN_UTF8_LIT("use_kmh"), PENGVIN_UTF8_LIT("Use km/h"),
                 PENGVIN_UTF8_LIT("For the speed and the limit. Off is mph."));
+  addBool<gRound>(c, PENGVIN_UTF8_LIT("round_limits"), PENGVIN_UTF8_LIT("Round km/h limits"),
+                  PENGVIN_UTF8_LIT("To the nearest 10, so 110 instead of 113."));
   addInt<gRight>(c, PENGVIN_UTF8_LIT("margin_right"), PENGVIN_UTF8_LIT("Distance from the right"),
                  PENGVIN_UTF8_LIT("From the minimap's right edge. -1 is the normal place."), -1, 4000, 1);
   addInt<gBottom>(c, PENGVIN_UTF8_LIT("margin_bottom"), PENGVIN_UTF8_LIT("Distance from the bottom"),
@@ -71,7 +74,7 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(
       host->size < offsetof(pengvin_host_api_t, gpu_ext) || callbacks->size < sizeof *callbacks)
     return false;
   hostOpen(host);
-  logLine("Speedometer 0.6.0 loaded: ring with speed limit sign");
+  logLine("Speedometer 0.7.0 loaded: ring with speed limit sign");
   if (!imageMatches({reinterpret_cast<const std::byte*>(host->title_base), 0x400}, host->title_base)) {
     logLine("unknown game version: mod idle");
     hostClose();

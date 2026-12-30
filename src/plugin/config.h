@@ -13,6 +13,8 @@ Margins loadConfig(const std::filesystem::path& ini);
 Shown loadShown(const std::filesystem::path& ini);
 // mph unless Units says kmh.
 Units loadUnits(const std::filesystem::path& ini);
+// Off unless RoundLimits is on.
+bool loadRoundLimits(const std::filesystem::path& ini);
 // IconOpacity as 0..1: how solid the speedometer is over a minimap icon. 1 (never
 // see-through) when FadeOverIcons is 0.
 float loadIconOpacity(const std::filesystem::path& ini);

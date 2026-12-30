@@ -18,7 +18,7 @@ std::wstring read(const std::filesystem::path& ini, const wchar_t* key) {
 
 void addMissing(const std::filesystem::path& ini) {
   constexpr std::pair<const wchar_t*, const wchar_t*> kNew[]{
-      {L"ShowSpeedometer", L"1"}, {L"ShowSpeedLimit", L"1"}, {L"Units", L"mph"}};
+      {L"ShowSpeedometer", L"1"}, {L"ShowSpeedLimit", L"1"}, {L"Units", L"mph"}, {L"RoundLimits", L"0"}};
   for (const auto& [key, value] : kNew)
     if (read(ini, key).empty()) WritePrivateProfileStringW(L"Speedometer", key, value, ini.c_str());
 }
@@ -40,6 +40,8 @@ void writeDefaultConfig(const std::filesystem::path& ini) {
        "ShowSpeedLimit=1\r\n"
        "; mph or kmh, for the speed and the limit.\r\n"
        "Units=mph\r\n"
+       "; 1 = limits in km/h to the nearest 10 (110 instead of 113), 0 = exact.\r\n"
+       "RoundLimits=0\r\n"
        "; Distance from the right edge of the minimap.\r\n"
        "MarginRight=-1\r\n"
        "; Distance from the bottom edge of the minimap.\r\n"
@@ -71,6 +73,10 @@ Units loadUnits(const std::filesystem::path& ini) {
   for (const wchar_t* name : {L"kmh", L"km/h", L"kph"})
     if (_wcsicmp(v.c_str(), name) == 0) return Units::kmh;
   return Units::mph;
+}
+
+bool loadRoundLimits(const std::filesystem::path& ini) {
+  return GetPrivateProfileIntW(L"Speedometer", L"RoundLimits", 0, ini.c_str()) != 0;
 }
 
 float loadIconOpacity(const std::filesystem::path& ini) {

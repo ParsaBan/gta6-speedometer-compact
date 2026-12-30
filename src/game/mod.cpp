@@ -35,6 +35,7 @@ std::atomic<float> gIconOpacity{0.35f};
 std::atomic<bool> gShowSpeedometer{true};
 std::atomic<bool> gShowSpeedLimit{true};
 std::atomic<Units> gUnits{Units::mph};
+std::atomic<bool> gRoundLimits{false};
 std::optional<MinimapDriver> gDriver;  // the plain text, where the ring cannot be used
 std::optional<RingHud> gRing;
 RoadFns gRoad{};
@@ -60,7 +61,7 @@ GAME_ABI void onMinimapTick(void* cm) {
   const Units units = gUnits.load(std::memory_order_relaxed);
   if (gRing) {
     gRing->setShown(shown);
-    gRing->setUnits(units);
+    gRing->setUnits(units, gRoundLimits.load(std::memory_order_relaxed));
     gRing->setIconOpacity(gIconOpacity.load(std::memory_order_relaxed));
     const float limit = mps ? readRoadLimitMps(gBase, gRoad) : 0;
     if (gRing->tick(addr, mps, limit, margins, now)) mps.reset();
@@ -94,6 +95,8 @@ void modSetShown(const Shown& s) {
 }
 
 void modSetUnits(Units units) { gUnits.store(units, std::memory_order_relaxed); }
+
+void modSetRoundLimits(bool on) { gRoundLimits.store(on, std::memory_order_relaxed); }
 
 void modSetIconOpacity(float opacity) { gIconOpacity.store(opacity, std::memory_order_relaxed); }
 

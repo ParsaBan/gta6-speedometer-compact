@@ -93,11 +93,25 @@ TEST(Config, AnOlderFileGetsTheNewSettingsAndKeepsItsOwn) {
   std::ifstream f(ini);
   const std::string s{std::istreambuf_iterator<char>(f), {}};
   EXPECT_NE(s.find("; mine"), std::string::npos);
-  for (const char* line : {"MarginRight=40", "ShowSpeedLimit=0", "IconOpacity=20", "ShowSpeedometer=1", "Units=mph"}) {
+  for (const char* line : {"MarginRight=40", "ShowSpeedLimit=0", "IconOpacity=20", "ShowSpeedometer=1", "Units=mph", "RoundLimits=0"}) {
     const auto at = s.find(line);
     EXPECT_NE(at, std::string::npos) << line;
     EXPECT_EQ(s.find(line, at + 1), std::string::npos) << line;
   }
   EXPECT_EQ(loadConfig(ini), (Margins{40, -1}));
   EXPECT_EQ(loadShown(ini), (Shown{true, false}));
+}
+
+TEST(Config, LimitsAreOnlyRoundedWhenAsked) {
+  TempDir t;
+  const auto ini = t.dir / "Speedometer.ini";
+  EXPECT_FALSE(loadRoundLimits(ini));
+  writeDefaultConfig(ini);
+  EXPECT_FALSE(loadRoundLimits(ini));
+  std::ofstream(ini) << "[Speedometer]\nUnits=kmh\n";
+  writeDefaultConfig(ini);
+  EXPECT_FALSE(loadRoundLimits(ini));
+  EXPECT_EQ(loadUnits(ini), Units::kmh);
+  std::ofstream(ini) << "[Speedometer]\nRoundLimits=1\n";
+  EXPECT_TRUE(loadRoundLimits(ini));
 }

@@ -1,5 +1,5 @@
 name = "Speedometer"
-version = "0.6.0"
+version = "0.7.0"
 author = "UriFuentes, ParsaBan"
 description = "Small speed ring and speed limit sign on the minimap."
 library = "libspeedometer.so"

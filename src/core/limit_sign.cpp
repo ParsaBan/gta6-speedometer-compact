@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cmath>
 
-std::optional<int> postedLimitFromMps(float mps, Units units) {
+std::optional<int> postedLimitFromMps(float mps, Units units, bool round) {
   if (!std::isfinite(mps) || mps <= 0 || mps > 90) return std::nullopt;
   const int mph = static_cast<int>(std::lround(mps * 2.23694f / 5)) * 5;
   if (mph <= 0) return std::nullopt;
-  return units == Units::kmh ? static_cast<int>(std::lround(mph * 1.609344f)) : mph;
+  if (units == Units::mph) return mph;
+  const float kmh = static_cast<float>(mph) * 1.609344f;
+  return static_cast<int>(round ? std::lround(kmh / 10) * 10 : std::lround(kmh));
 }
 
 void LimitSign::update(std::uint64_t nowMs, int speed, std::optional<int> limit,

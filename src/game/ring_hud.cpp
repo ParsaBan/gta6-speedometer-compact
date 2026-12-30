@@ -100,15 +100,16 @@ bool RingHud::tick(std::uintptr_t minimap, std::optional<float> mps, float limit
     }
   }
 
-  if (s->units != units_) {
+  if (s->units != units_ || s->roundLimits != roundLimits_) {
     s->units = units_;
+    s->roundLimits = roundLimits_;
     s->sign = {};
     s->shownSpeed = -1;
     s->loggedLimit = 0;
   }
   const int speed = speedFromMps(*mps, s->units);
   gauge::Look look{.mph = *mps * 2.2369363f, .ring = shown_.speedometer};
-  s->sign.update(nowMs, speed, postedLimitFromMps(limitMps, s->units), s->units);
+  s->sign.update(nowMs, speed, postedLimitFromMps(limitMps, s->units, s->roundLimits), s->units);
   look.over = s->sign.over();
   if (withSign) {
     look.limit = s->sign.limit();

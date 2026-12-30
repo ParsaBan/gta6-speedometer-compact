@@ -84,7 +84,7 @@ pengvin_host_api_t makeHost(std::uintptr_t base) {
                               pengvin_config_bool_fn f, std::uintptr_t) -> pengvin_config_id_t {
     const std::string name(reinterpret_cast<const char*>(key.data), key.len);
     gSetBool[name] = f;
-    return name == "use_kmh" ? kKmhId : pengvin_config_id_t{9};
+    return name == "use_kmh" || name == "round_limits" ? kKmhId : pengvin_config_id_t{9};
   };
   h.config.get_bool = [](std::uintptr_t, pengvin_config_id_t id) { return id != kKmhId; };
   h.memory_ext.run_guarded = guarded;
@@ -335,10 +335,14 @@ int main(int argc, char** argv) {
   tick(cm);
   CHECK(gTexts[kids[2]] == "80" && gTexts[kids[3]] == "km/h");
   CHECK(gLog.find("road limit 72 km/h") != std::string::npos);
+  gSetBool.at("round_limits")(0, kKmhId, true);
+  tick(cm);
+  CHECK(gLog.find("road limit 70 km/h") != std::string::npos);
+  gSetBool.at("round_limits")(0, kKmhId, false);
   gSetBool.at("use_kmh")(0, kKmhId, false);
   tick(cm);
   CHECK(gTexts[kids[2]] == "50" && gTexts[kids[3]] == "mph");
-  std::puts("ok: km/h and back");
+  std::puts("ok: km/h, rounded limits, and back");
 
   // Bad memory anywhere is survived.
   standIn(rva::kVehicleRoute, p(&badRoute));

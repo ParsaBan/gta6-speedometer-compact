@@ -368,3 +368,20 @@ TEST_F(Ring, KmhChangesTheNumbersNotTheBar) {
   EXPECT_EQ(g.text[m.child(3)], "mph");
   EXPECT_EQ(g.look.limit, 70);
 }
+
+TEST_F(Ring, RoundedLimitsMoveTheSignAndThePinkBarTogether) {
+  Minimap m;
+  hud.setUnits(Units::kmh);
+  run(m, 60, 112 / 1.609344f, 70);
+  EXPECT_EQ(g.look.limit, 113);
+  EXPECT_FALSE(g.look.over);
+  hud.setUnits(Units::kmh, true);
+  run(m, 60, 112 / 1.609344f, 70);
+  EXPECT_EQ(g.look.limit, 110);
+  EXPECT_TRUE(g.look.over);
+  run(m, 60, 110 / 1.609344f, 70);
+  EXPECT_FALSE(g.look.over);
+  hud.setUnits(Units::mph, true);
+  run(m, 60, 70, 70);
+  EXPECT_EQ(g.look.limit, 70);
+}
