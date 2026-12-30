@@ -1,4 +1,4 @@
-# Speedometer
+# Speedometer Compact
 
 A mod based on [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-speedometer), which puts
 a mph ring and the road's speed limit on the minimap. UriFuentes made it and did most of the work; I
