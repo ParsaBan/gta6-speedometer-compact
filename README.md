@@ -4,7 +4,7 @@ A mod based on [UriFuentes/gta6-speedometer](https://github.com/UriFuentes/gta6-
 a mph ring and the road's speed limit on the minimap. UriFuentes made it and did most of the work; I
 wanted it smaller and out of the way of the map icons.
 
-![The ring and sign while driving, near the limit, over the limit, and see-through over a map icon](cover.png)
+![The ring and sign while driving, near the limit, over the limit, and see-through over a map icon](preview.png)
 
 What I changed:
 
